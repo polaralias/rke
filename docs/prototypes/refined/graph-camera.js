@@ -178,6 +178,8 @@
     },true);
   }
   document.getElementById('graph-reset').addEventListener('click',() => { if (home) animate({ ...home }); });
-  new MutationObserver(setup).observe(canvas,{ childList:true });
-  new ResizeObserver(setup).observe(canvas);
+  const mutations = new MutationObserver(setup), resize = new ResizeObserver(setup);
+  mutations.observe(canvas,{ childList:true });
+  resize.observe(canvas);
   setup();
+  return () => { stop(); cancelAnimationFrame(frame); mutations.disconnect(); resize.disconnect(); };
