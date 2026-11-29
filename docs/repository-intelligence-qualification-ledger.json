@@ -750,8 +750,8 @@
     "authority": "initial-candidate-declaration-not-a-release-receipt",
     "releaseApproved": false,
     "runtimeVersion": "0.2.0",
-    "skillVersion": "6.3.0",
-    "adapterVersion": "1.7.0",
+    "skillVersion": "6.3.1",
+    "adapterVersion": "1.4.0",
     "tasksSourceCommit": "e56225f13ec70380a6f840e0b5e34f9b07d1ba03",
     "gates": [
       {

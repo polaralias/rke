@@ -4,8 +4,8 @@ description: Use when the user asks to install, configure, qualify, troubleshoot
 license: Apache-2.0. license.txt has complete terms
 metadata:
   author: James Whelan
-  version: 1.7.0
-  updated: '2026-11-04'
+  version: 1.4.0
+  updated: '2026-11-29'
 ---
 
 # RKE

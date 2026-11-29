@@ -2,7 +2,7 @@
   "schema": 1,
   "authority": "implementation-source-review-not-independent-semantic-acceptance",
   "sourceInventorySha256": "a6eb87a429a556f1db0f5a63735482cfae0cbd7319bcfdd35bdfe3fd5206760f",
-  "scenarioCorpusSha256": "569f8868032c85b8ea66781b6d407e6873720259b0526a96de680a736996903b",
+  "scenarioCorpusSha256": "95d2aef81ab9758184ad62b3495c3b472330e1f1f50e3efc494b03aa6e750131",
   "reviewedClauses": 483,
   "unreviewedClauses": 671,
   "records": [
