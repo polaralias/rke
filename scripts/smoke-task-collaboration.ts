@@ -52,7 +52,7 @@ try{
  assert.equal(profile.exitCode,0,JSON.stringify(profile.payload));
  cli("link-external","--task","feature","--id","I_packed","--key","42","--url","https://github.com/example/repository/issues/42","--relationship","contribution");
  const verifyLink=()=>{
-  const {external}=cli("tracker","inspect-external","--task","feature","--remote-id","I_packed");
+  const {external}=cli("inspect-external","--task","feature","--remote-id","I_packed");
   assert.equal(external[0]?.relationship,"contribution");
  };
  verifyLink();
