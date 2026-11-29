@@ -35,6 +35,17 @@ test("clean Git status cannot conceal packaged source newline drift",async t=>{
   await assert.rejects(()=>assertCommittedSourceBytes(root),/source bytes differ.*licence.txt/);
 });
 
+test("committed design assets fit the source verification budget",async t=>{
+  const {root}=await fixture(t);
+  const asset=join(root,"design-study.zip");
+  await writeFile(asset,Buffer.alloc(5*1024*1024));
+  for(const args of [["add","design-study.zip"],["-c","core.hooksPath=.git/no-hooks","commit","-m","design study"]]){
+    const result=spawnSync("git",args,{cwd:root,encoding:"utf8",windowsHide:true});
+    assert.equal(result.status,0,result.stderr);
+  }
+  await assertCommittedSourceBytes(root);
+});
+
 test("independent build comparison permits host differences but refuses changed artifact bytes",()=>{
   const first:BuildInventory={schemaVersion:1,sourceCommit:"a".repeat(40),compilerVersion:"5.9.3",node:"v24.15.0",platform:"win32",architecture:"x64",runtimeDigest:"b".repeat(64),skillDigest:"c".repeat(64),files:[{path:"dist/src/cli.js",sha256:"d".repeat(64)}]};
   const other={...first,node:"v24.19.0",platform:"linux",architecture:"arm64"};
