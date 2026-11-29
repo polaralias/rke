@@ -68,6 +68,7 @@ jobs:
       - run: npm run validate:release
       - run: npm run verify:no-python
       - run: npm run smoke:packed
+      - run: npm run smoke:tasks:packed -- --candidate
       - name: Require reviewed qualification for this exact source and tarball
         env:
           RKE_RELEASE_QUALIFICATION: ${{ vars.RKE_RELEASE_QUALIFICATION }}

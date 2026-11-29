@@ -123,7 +123,7 @@ test("enabled task tracking validates its configured bundle even with missing or
     const checked=await closureAssessment(root,"HEAD");assert.equal(checked.exitCode,3,JSON.stringify(checked));
     assert.deepEqual(checked.payload.outstandingGates,[]);
     const lanes=checked.payload.lanes as {tasks:{validation:{result:string}}};
-    assert.equal(lanes.tasks.validation.result,"okf-tasks-unavailable","configured tracking must invoke validation independently of recognised document types");
+    assert.equal(lanes.tasks.validation.result,"task-bundle-invalid","configured tracking must run native validation independently of recognised document types or external executables");
   }
 });
 
@@ -293,7 +293,15 @@ test("optional session and prompt context is bounded, stateless and preserves in
   const root=await fixture({"main.ts":"export function needle(){ return 1; }\n",".claude/settings.json":JSON.stringify({hooks:{SessionStart:[{hooks:[{type:"command",command:"independent"}]}]}})});
   for(const name of ["SessionStart","UserPromptSubmit"]){const result=await contextHook(root,{hook_event_name:name,prompt:"needle",cwd:"/outside"});assert.match(JSON.stringify(result),/navigation/);assert.ok(Buffer.byteLength(JSON.stringify(result))<3200);}
   await assert.rejects(()=>readFile(join(root,".engineering-workflow/state.json")),/ENOENT/);
-  assert.equal((await installHost(root,"claude","HEAD",false,false,true)).exitCode,0);assert.equal((await installHost(root,"claude","HEAD",false,false,true)).exitCode,0);const settings=JSON.parse(await readFile(join(root,".claude/settings.json"),"utf8"));assert.equal(settings.hooks.SessionStart.length,2);assert.equal(settings.hooks.UserPromptSubmit.length,1);
+  assert.equal((await installHost(root,"claude","HEAD",false,false,true)).exitCode,0);
+  const first = await readFile(join(root,".claude/settings.json"),"utf8");
+  assert.equal((await installHost(root,"claude","HEAD",false,false,true)).exitCode,0);
+  assert.equal(await readFile(join(root,".claude/settings.json"),"utf8"), first);
+  const settings=JSON.parse(first);
+  assert.equal(settings.hooks.SessionStart.length,2);
+  assert.equal(settings.hooks.UserPromptSubmit.length,1);
+  assert.equal(settings.hooks.PreToolUse.length,1);
+  assert.match(settings.hooks.PreToolUse[0].hooks[0].args[0], /[\\/]hooks[\\/]context\.js$/);
 });
 
 test("ES module and CommonJS extensions are indexed as JavaScript rather than silently skipped",async()=>{

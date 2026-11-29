@@ -42,7 +42,7 @@ function resources(root:string,host:string,options:HostOptions,launcher=hostLaun
   if(profile){result.push({id:`routing:${profile.routing}`,path:profile.routing,mode:"block",pointer:[],value:ROUTING_BLOCK});if(profile.mcp){const key=profile.key??"mcpServers";result.push({id:`mcp:${profile.mcp}`,path:profile.mcp,mode:"json",pointer:[key,"rke"],value:mcpEntry(root,key,launcher,options.rootIdentity)});}}
   const add=(event:string,tool:string,matcher?:string)=>result.push({id:`hook:${event}`,path:".claude/settings.json",mode:"array",pointer:["hooks",event],value:{...matcher?{matcher}:{},hooks:[{type:"command",command:launcher.node,args:[launcherScript(launcher,tool==="rke-post-edit"?"hooks/post-edit.js":"hooks/context.js"),"--root",root,...options.rootIdentity?["--root-identity",options.rootIdentity]:[]],timeout:30}]}});
   if(options.postEdit)add("PostToolUse","rke-post-edit","Edit|Write|MultiEdit");
-  if(options.contextHooks){add("SessionStart","rke-context-hook");add("UserPromptSubmit","rke-context-hook");}
+  if(options.contextHooks){add("PreToolUse","rke-context-hook","Edit|Write|MultiEdit");add("SessionStart","rke-context-hook");add("UserPromptSubmit","rke-context-hook");}
   return result;
 }
 function block(text:string):{start:number;end:number;value:string}|undefined{
@@ -51,11 +51,14 @@ function block(text:string):{start:number;end:number;value:string}|undefined{
   if(start<0)return undefined;let finish=end+ROUTING_END.length;if(text[finish]==="\n")finish++;else if(text.slice(finish,finish+2)==="\r\n")finish+=2;
   return{start,end:finish,value:text.slice(start,finish)};
 }
-function ownedHook(value:unknown,root:string,launcher=hostLauncher(),identity?:string):boolean{
+function ownedHook(value:unknown,root:string,resource:Resource,launcher=hostLauncher(),identity?:string):boolean{
   if(!object(value)||!Array.isArray(value.hooks)||value.hooks.length!==1||Object.keys(value).some(key=>!["matcher","hooks"].includes(key)))return false;
   const entry=value.hooks[0];if(!object(entry)||entry.type!=="command"||entry.timeout!==30||Object.keys(entry).some(key=>!["type","command","args","timeout"].includes(key)))return false;
-  const tool=value.matcher==="Edit|Write|MultiEdit"?"rke-post-edit":value.matcher===undefined?"rke-context-hook":null;
-  return!!tool&&(entry.command===launcher.node&&digest(entry.args)===digest([launcherScript(launcher,tool==="rke-post-edit"?"hooks/post-edit.js":"hooks/context.js"),"--root",root,...identity?["--root-identity",identity]:[]])||entry.args===undefined&&entry.command===`${tool} --root ${shellQuote(root.replaceAll("\\","/"))}`);
+  const event=resource.pointer[1];
+  const editEvent=event==="PreToolUse"||event==="PostToolUse";
+  if(editEvent?value.matcher!=="Edit|Write|MultiEdit":value.matcher!==undefined||event!=="SessionStart"&&event!=="UserPromptSubmit")return false;
+  const tool=event==="PostToolUse"?"rke-post-edit":"rke-context-hook";
+  return entry.command===launcher.node&&digest(entry.args)===digest([launcherScript(launcher,tool==="rke-post-edit"?"hooks/post-edit.js":"hooks/context.js"),"--root",root,...identity?["--root-identity",identity]:[]])||event!=="PreToolUse"&&entry.args===undefined&&entry.command===`${tool} --root ${shellQuote(root.replaceAll("\\","/"))}`;
 }
 function selected(text:string|null,resource:Resource,record?:Owned,root=""):{exists:boolean;value?:unknown;index?:number}{
   if(text===null)return{exists:false};
@@ -64,18 +67,24 @@ function selected(text:string|null,resource:Resource,record?:Owned,root=""):{exi
   const value=jsonValue(text,resource.pointer);
   if(resource.mode==="json")return{exists:jsonHas(text,resource.pointer),value};
   if(value===undefined)return{exists:false};if(!Array.isArray(value)||value.length>128)fail("host_post_edit_config_invalid");
-  const indices=value.map((item,index)=>({item,index})).filter(({item})=>record?digest(item)===record.digest:digest(item)===digest(resource.value)||ownedHook(item,root));
+  const indices=value.map((item,index)=>({item,index})).filter(({item})=>record?digest(item)===record.digest:digest(item)===digest(resource.value)||ownedHook(item,root,resource));
   if(indices.length>1)fail("host_hook_ownership_ambiguous");
   if(indices.length)return{exists:true,value:indices[0]!.item,index:indices[0]!.index};
   if(record?.arrayIndex!==undefined&&value[record.arrayIndex]!==undefined)return{exists:true,value:value[record.arrayIndex],index:record.arrayIndex};
   return{exists:false};
+}
+function withoutHookAttribution(value:string):string{
+  const prefix=`#!/bin/sh\n${HOOK_MARKER}\n`;
+  if(!value.startsWith(prefix))return value;
+  const body=value.slice(prefix.length).replace(/^# Generated structure by RKE \(@polaralias\/rke \d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?\); https:\/\/github\.com\/polaralias\/rke\n/,"");
+  return prefix+body;
 }
 function priorLauncher(root:string,host:string,options:HostOptions,resource:Resource,current:unknown):HostLauncher|undefined{
   let node:unknown,script:unknown;
   if(resource.mode==="json"&&object(current)&&Array.isArray(current.args)){node=current.command;script=current.args[0];}
   if(resource.mode==="array"&&object(current)&&Array.isArray(current.hooks)&&object(current.hooks[0])&&Array.isArray(current.hooks[0].args)){node=current.hooks[0].command;script=current.hooks[0].args[0];}
   if(resource.mode==="file"&&typeof current==="string"){
-    current=current.replace(`# ${GENERATED_BY}\n`,"");
+    current=withoutHookAttribution(current);
     const prefix=`#!/bin/sh\n${HOOK_MARKER}\nexec `,suffix=` --root ${shellQuote(root.replaceAll("\\","/"))} --base ${shellQuote(options.base)}${options.rootIdentity?` --root-identity ${shellQuote(options.rootIdentity)} --git-hook-context`:""}\n`;
     if((current as string).startsWith(prefix)&&(current as string).endsWith(suffix)){
       const words=/^'((?:[^']|'"'"')*)' '((?:[^']|'"'"')*)'$/.exec((current as string).slice(prefix.length,-suffix.length));
@@ -85,7 +94,7 @@ function priorLauncher(root:string,host:string,options:HostOptions,resource:Reso
   if(typeof node!=="string"||typeof script!=="string"||!isAbsolute(node)||!isAbsolute(script)||node.length>4096||script.length>4096||node.includes("\0")||script.includes("\0")||containsSecret(node)||containsSecret(script))return;
   const launcher={node,directory:resource.mode==="json"?dirname(script):dirname(dirname(script))};
   const expected=resources(root,host,options,launcher).find(item=>item.id===resource.id);
-  return expected&&(resource.mode==="file"&&typeof expected.value==="string"?digest(expected.value.replace(`# ${GENERATED_BY}\n`,"")):digest(expected.value))===digest(current)?launcher:undefined;
+  return expected&&(resource.mode==="file"&&typeof expected.value==="string"?digest(withoutHookAttribution(expected.value)):digest(expected.value))===digest(current)?launcher:undefined;
 }
 async function load(root:string):Promise<{ledger:Ledger;raw:string|null}>{
   const raw=await file(root,LEDGER),rootDigest=sha256(root),identity=rootIdentity(root);
@@ -119,11 +128,11 @@ function safeCurrent(root:string,resource:Resource,current:unknown,record:Owned)
   if(digest(current)!==record.digest)return false;
   if(record.launcher){const optionsOwner=record.owners[0];if(!optionsOwner)return false;
     if(resource.mode==="json")return digest(current)===digest(mcpEntry(root,resource.pointer[0],record.launcher,record.rootIdentity));
-    if(resource.mode==="array")return ownedHook(current,root,record.launcher,record.rootIdentity);
-    if(resource.mode==="file")return current===resource.value||typeof current==="string"&&typeof resource.value==="string"&&current.replace(`# ${GENERATED_BY}\n`,"")===resource.value.replace(`# ${GENERATED_BY}\n`,"");
+    if(resource.mode==="array")return ownedHook(current,root,resource,record.launcher,record.rootIdentity);
+    if(resource.mode==="file")return current===resource.value||typeof current==="string"&&typeof resource.value==="string"&&withoutHookAttribution(current)===withoutHookAttribution(resource.value);
   }
   if(resource.mode==="json")return managedMcpEntry(current)&&object(current)&&(current.command==="rke-mcp"||Array.isArray(current.args)&&current.args[2]===root);
-  if(resource.mode==="array")return ownedHook(current,root);
+  if(resource.mode==="array")return ownedHook(current,root,resource);
   if(resource.mode==="file")return current===resource.value;
   return typeof current==="string"&&block(current)?.value===current;
 }
@@ -171,7 +180,7 @@ async function plan(root:string,host:string,action:string,args:Options):Promise<
     }
     if(record&&current.exists&&!safeCurrent(root,authenticated??resource,current.value,record))fail("host_owned_configuration_modified");
     const legacyHook=`#!/bin/sh\n${HOOK_MARKER}\nexec rke-pre-push --root ${shellQuote(root.replaceAll("\\","/"))} --base ${shellQuote(options.base)}\n`;
-    const legacy=current.exists&&(resource.mode==="json"?managedMcpEntry(current.value)&&object(current.value)&&(current.value.command==="rke-mcp"||Array.isArray(current.value.args)&&current.value.args[2]===root):resource.mode==="array"?ownedHook(current.value,root):digest(current.value)===digest(resource.value)||resource.id==="git-hook"&&current.value===legacyHook);
+    const legacy=current.exists&&(resource.mode==="json"?managedMcpEntry(current.value)&&object(current.value)&&(current.value.command==="rke-mcp"||Array.isArray(current.value.args)&&current.value.args[2]===root):resource.mode==="array"?ownedHook(current.value,root,resource):digest(current.value)===digest(resource.value)||resource.id==="git-hook"&&current.value===legacyHook);
     if(!record&&current.exists&&!legacy&&!args.force)fail(resource.mode==="file"?"host_hook_owned":resource.mode==="json"?"host_mcp_entry_owned":"host_routing_owned");
     if(!record&&current.exists&&!legacy&&containsSecret(JSON.stringify(current.value)))fail("host_sensitive_backup_refused");
     const containers=resource.pointer.map((_part,index)=>resource.pointer.slice(0,index+1)).filter(pointer=>!jsonHas(state.before??"{}",pointer));

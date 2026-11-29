@@ -1,0 +1,74 @@
+/* Revision 07: common surface roles, independent theme silhouettes. */
+body.studio {
+  --desk: #eee9e1; --rail: #e1d9cc; --paper: #fffcf6; --edge: #786b60;
+  --ink: #29241f; --muted: #574e46; --accent: #9d3825; --selection: #ffe2d2;
+  --corner: 12px;
+}
+body.current {
+  --desk: #10191d; --rail: #1b282e; --paper: #293a42; --edge: #97acae;
+  --ink: #f4faf8; --muted: #c4d2d4; --accent: #9de3c6; --selection: #324f4a;
+  --corner: 8px;
+}
+body.signal {
+  --desk: #dfdfd8; --rail: #eeeee8; --paper: #fffffa; --edge: #64675e;
+  --ink: #20231f; --muted: #4e554d; --accent: #a22220; --selection: #ffede4;
+  --corner: 0px;
+}
+body[data-shortlist-view] {
+  --line: var(--edge); --surface: var(--paper); --bg: var(--desk);
+  background: var(--desk); color: var(--ink);
+}
+body.current :is(.task-shell,.article,.evidence) { animation: none; }
+body.signal .signal-meta { background: var(--rail); color: var(--muted); border-bottom: 1px solid var(--edge); }
+body[data-shortlist-view] :is(.toolbar,.document-tools,.graph-controls) {
+  background: var(--rail); color: var(--ink); padding: 9px 12px;
+  border: 1px solid var(--edge); border-radius: var(--corner); box-shadow: none;
+}
+body[data-shortlist-view] :is(.toolbar,.document-tools,.graph-controls) :is(button,select,input) {
+  color: var(--ink); background: var(--paper); border: 1px solid var(--edge);
+}
+body[data-shortlist-view] :is(.toolbar,.document-tools,.graph-controls) button[aria-pressed="true"] {
+  border-color: var(--accent); box-shadow: inset 0 -3px var(--accent);
+}
+body[data-shortlist-view="kanban"] .column {
+  background: var(--rail); border: 1px solid var(--edge); border-radius: var(--corner);
+  padding: 0 6px 4px; box-shadow: none;
+}
+body[data-shortlist-view="kanban"] .column-head {
+  background: var(--rail); color: var(--ink); border: 0; border-bottom: 1px solid var(--edge);
+}
+body[data-shortlist-view="kanban"] .task-shell {
+  margin: 0 0 8px; padding: 0; background: transparent; border: 0; box-shadow: none;
+}
+body.signal .task-shell::before { display: none; }
+body[data-shortlist-view="kanban"] .task {
+  background: var(--paper); border: 1px solid var(--edge); color: var(--ink);
+  border-radius: var(--corner); box-shadow: none; margin: 0; width: 100%; padding: 10px;
+}
+body.signal .task .task-id { background: #dce3c2; color: #323827; }
+body[data-shortlist-view="kanban"] .task-meta { color: var(--muted); font-size: 12px; }
+body[data-shortlist-view="kanban"] .task:hover { border-color: var(--accent); box-shadow: inset 3px 0 var(--accent); }
+body[data-shortlist-view="reader"] .reading-grid { background: transparent; gap: 14px; border: 0; }
+body[data-shortlist-view="reader"] :is(.article,.outline,.evidence),
+body[data-shortlist-view="graph"] .graph-inspector {
+  background: var(--paper); color: var(--ink); border: 1px solid var(--edge);
+  border-radius: var(--corner); padding: clamp(14px,2vw,28px); box-shadow: none;
+}
+body[data-shortlist-view="reader"] .outline { background: var(--rail); }
+body[data-shortlist-view="reader"] .article :is(p,li) { max-width: 72ch; }
+body[data-shortlist-view="reader"] .article .callout {
+  background: var(--rail); border: 0; border-inline-start: 4px solid var(--accent); color: var(--ink);
+}
+body[data-shortlist-view="reader"] .article .callout p { color: var(--ink); }
+body[data-shortlist-view="graph"] .graph-canvas {
+  background: var(--desk); border: 1px solid var(--edge); border-radius: var(--corner);
+}
+body[data-shortlist-view="graph"] .graph-node rect { fill: var(--paper); stroke: var(--edge); stroke-width: 1.5; }
+body[data-shortlist-view="graph"] .graph-node.selected rect {
+  fill: var(--selection); stroke: var(--accent); stroke-width: 3;
+}
+body[data-shortlist-view="graph"] .graph-node text { fill: var(--ink); }
+body[data-shortlist-view="graph"] .graph-edge { stroke: var(--edge); }
+body[data-shortlist-view="graph"] .graph-edge.active { stroke: var(--accent); stroke-width: 2.5; }
+body[data-shortlist-view] :focus-visible { outline: 3px dashed var(--accent); outline-offset: 2px; }
+body[data-shortlist-view="graph"] .graph-node:focus-visible rect { stroke-dasharray: 5 3; stroke: var(--accent); }

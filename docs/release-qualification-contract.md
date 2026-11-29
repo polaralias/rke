@@ -1,6 +1,6 @@
 # Exact-artifact release qualification
 
-RKE 0.1.0 is the initial development version. EWF and the runtime adapter are independently versioned packages. The [candidate declaration](release-completion-status.json) uses schema 3 and deliberately contains no prior release or hosted-pass projection. `node dist/scripts/validate-candidate.js` checks actual package/skill versions, the Tasks workflow pin and ledger agreement. It reports `initial-candidate-unqualified`; `--require-qualified-source` refuses this declaration. Optional `--tarball` captures the actual SHA-256; `--mirror` validates source provenance. None of these operations grants release approval.
+The RKE 0.2.0 cutover candidate includes independently versioned EWF and runtime adapter packages. The [candidate declaration](release-completion-status.json) uses schema 3 and records the intended composition. `node dist/scripts/validate-candidate.js` checks package and skill versions, the Tasks workflow pin and ledger agreement. It reports `initial-candidate-unqualified`. Optional `--tarball` captures the actual SHA-256 and `--mirror` validates source provenance. Release approval comes from the reviewed receipt described below.
 
 `npm run validate:release` checks the inner-loop package contract. Publication separately requires Node >=24.15, clean identified source, byte-identical committed methodology/package inputs, the exact `v<version>` tag, ancestry in `origin/main`, complete runtime and both skill identities, and a reviewed exact-artifact receipt. `node dist/scripts/validate-publication.js --qualification RECEIPT.json --tarball PACKAGE.tgz` validates that receipt before publication. Do not rebuild after qualification.
 
@@ -12,7 +12,7 @@ The protected npm environment supplies reviewed JSON via `vars.RKE_RELEASE_QUALI
 
 The [repository intelligence acceptance contract](repository-intelligence-acceptance.md) and [original-skill matrix](legacy-skill-parity-matrix.md) are independent obligations. [Study preregistration](agent-study-contract.md) retains its protected cohort and thresholds. Lack of approved trials or human participants leaves qualification open.
 
-CI targets Node 24.15 and maintained Node 24 on Linux, Windows and macOS. The independent OKF Tasks workflow pins `99a2907181c029446ffaf9c6bff664a7b0ff487c`, with strict contracts and no skips. Its Python environment belongs to the external producer; RKE runtime and distribution remain TypeScript. No hosted result is claimed before this exact committed artifact executes there.
+CI targets Node 24.15 and maintained Node 24 on Linux, Windows and macOS. The independent OKF Tasks workflow pins `e56225f13ec70380a6f840e0b5e34f9b07d1ba03` for candidate validation and checks upstream `main` in a scheduled drift run. Python runs the comparison producer. The installed RKE runtime and distribution use TypeScript. Hosted results bind the exact committed candidate.
 
 ## Verification and publishing authority
 

@@ -25,7 +25,7 @@ import { rootIdentity, assertRootIdentity, assertRootScope, withRootIdentity } f
 
 const MAX_FILE_BYTES = 1_048_576;
 const CACHE_PATH = ".engineering-workflow/cache/rke.sqlite";
-const SCHEMA_VERSION = "6";
+const SCHEMA_VERSION = "7";
 interface TraceEdge {source:string;target:string;kind:string;path:string;targetPath?:string;origin:string;confidence:string}
 function normalizedScopes(scopes:readonly string[]):string[]{return scopes.map(scope=>safeRelative(scope).replace(/\/+$/, ""));}
 function inScope(path:string,scopes:readonly string[]):boolean{return !scopes.length||scopes.some(scope=>path===scope||path.startsWith(`${scope}/`));}
@@ -88,7 +88,7 @@ export class RepositoryEngine {
   private migrate(): void {
     this.db.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
     const previous = this.db.prepare("SELECT value FROM meta WHERE key='schema_version'").get() as { value: string } | undefined;
-    if (previous && previous.value !== SCHEMA_VERSION) this.db.exec("DROP TABLE IF EXISTS knowledge_links; DROP TABLE IF EXISTS knowledge_concepts; DROP TABLE IF EXISTS chunks_fts; DROP TABLE IF EXISTS chunks; DROP TABLE IF EXISTS edges; DROP TABLE IF EXISTS imports; DROP TABLE IF EXISTS symbols; DROP TABLE IF EXISTS files;");
+    if (previous && previous.value !== SCHEMA_VERSION) this.db.exec("DROP TABLE IF EXISTS procedure_terms; DROP TABLE IF EXISTS knowledge_links; DROP TABLE IF EXISTS knowledge_concepts; DROP TABLE IF EXISTS chunks_fts; DROP TABLE IF EXISTS chunks; DROP TABLE IF EXISTS edges; DROP TABLE IF EXISTS imports; DROP TABLE IF EXISTS symbols; DROP TABLE IF EXISTS files;");
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS files (
         id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, mtime_ms REAL NOT NULL, ctime_ms REAL NOT NULL,
@@ -122,6 +122,8 @@ export class RepositoryEngine {
         start_column INTEGER NOT NULL, end_column INTEGER NOT NULL, body TEXT NOT NULL
       );
       CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(path, filename, symbol, heading, body, tokenize='unicode61 tokenchars ''_$''');
+      CREATE TABLE IF NOT EXISTS procedure_terms(file_id INTEGER REFERENCES files(id) ON DELETE CASCADE,term TEXT NOT NULL,kind TEXT NOT NULL,metadata_json TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS procedure_term ON procedure_terms(term);
       CREATE TABLE IF NOT EXISTS knowledge_concepts (file_id INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,path TEXT NOT NULL UNIQUE,type TEXT NOT NULL,metadata_json TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS knowledge_links (file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,target_path TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS knowledge_links_target ON knowledge_links(target_path);
@@ -272,6 +274,12 @@ export class RepositoryEngine {
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(fingerprint.path,fingerprint.size,fingerprint.mtimeMs,fingerprint.ctimeMs,fingerprint.hash??parsed.contentHash,fingerprint.gitOid??null,parsed.language,
           parsed.parserId, parsed.grammarVersion, parsed.extractorVersion, parsed.status, JSON.stringify(parsed.diagnostics), new Date().toISOString());
       const fileId = Number(file.lastInsertRowid);
+      if(parsed.procedure){
+        const insert=this.db.prepare("INSERT INTO procedure_terms(file_id,term,kind,metadata_json) VALUES(?,?,?,?)");
+        for(const kind of ["operations","aliases","sources"] as const)for(const term of parsed.procedure[kind]){
+          insert.run(fileId,term.toLowerCase(),kind,JSON.stringify(parsed.procedure));
+        }
+      }
       if(parsed.knowledgeType){this.db.prepare("INSERT INTO knowledge_concepts(file_id,path,type,metadata_json) VALUES(?,?,?,?)").run(fileId,fingerprint.path,parsed.knowledgeType,JSON.stringify(parsed.knowledgeMetadata??{}));const linkStatement=this.db.prepare("INSERT INTO knowledge_links(file_id,target_path) VALUES(?,?)");const text=parsed.chunks.filter(chunk=>chunk.symbol===null).map(chunk=>chunk.body).join("\n");for(const target of knowledgeLinks(fingerprint.path,text,bundleRoot(this.root,fingerprint.path)))linkStatement.run(fileId,target);}
       const symbolStatement = this.db.prepare(`INSERT INTO symbols(file_id,name,qualname,kind,signature,start_line,end_line,start_column,end_column,origin,confidence)
         VALUES(?,?,?,?,?,?,?,?,?,?,?)`);
@@ -304,17 +312,24 @@ export class RepositoryEngine {
     const packages=selectedScopes.length?[]:this.rankingScopes();
     const scopeCase=packages.length?`CASE ${packages.map(()=>"WHEN substr(path,1,length(?))=? THEN ?").join(" ")} ELSE '.' END`:"'.'";
     const scopeSql = (selectedScopes.length ? ` AND (${selectedScopes.map(() => "(c.path=? OR substr(c.path,1,length(?))=?)").join(" OR ")})` : "") + (documentationOnly ? " AND (lower(c.path) GLOB '*.md' OR lower(c.path) GLOB '*.mdx') AND lower(c.path) NOT IN ('index.md','log.md') AND lower(c.path) NOT GLOB '*/index.md' AND lower(c.path) NOT GLOB '*/log.md'" : "");
+    // Treat archived examples as historical evidence when the caller is looking for current behaviour.
+    const historicalQuery = /\b(history|historical|legacy|archived?|fixtures?|tests?|previous|deprecated)\b/i.test(query);
+    const preferCurrent = !historicalQuery && !sourceOnly;
+    const evidenceOrder = preferCurrent ? "historical ASC," : "";
     const rows = this.db.prepare(`WITH matches AS MATERIALIZED (
       SELECT c.path,c.symbol,c.heading,c.start_line AS startLine,c.end_line AS endLine,
         snippet(chunks_fts,4,'','', ' … ',24) AS excerpt,bm25(chunks_fts,2.5,3.0,2.0,1.5,1.0) AS rank,
+        CASE WHEN '/'||lower(c.path)||'/' GLOB '*/fixtures/*' OR '/'||lower(c.path)||'/' GLOB '*/history/*'
+          OR '/'||lower(c.path)||'/' GLOB '*/archive/*' OR lower(c.path) GLOB '*/legacy-*'
+          OR lower(json_extract(k.metadata_json,'$.status')) IN ('superseded','archived') THEN 1 ELSE 0 END AS historical,
         CASE WHEN lower(json_extract(k.metadata_json,'$.title'))=? THEN 1 ELSE 0 END AS titleMatch
       FROM chunks_fts JOIN chunks c ON c.id=chunks_fts.rowid LEFT JOIN knowledge_concepts k ON k.path=c.path WHERE chunks_fts MATCH ?${scopeSql}${sourceOnly?" AND EXISTS(SELECT 1 FROM files source WHERE source.path=c.path AND source.language NOT IN ('text','json','yaml','unknown'))":""}
     ), best_per_file AS (
       SELECT *,row_number() OVER (PARTITION BY path ORDER BY rank,startLine) AS fileRow FROM matches
     )
-    , balanced AS (SELECT *,row_number() OVER (PARTITION BY ${scopeCase} ORDER BY titleMatch DESC,rank,path) AS scopeRow FROM best_per_file WHERE fileRow=1)
-    SELECT path,symbol,heading,startLine,endLine,excerpt,rank,titleMatch FROM balanced
-    ORDER BY titleMatch DESC,scopeRow,rank,path LIMIT ?`)
+    , balanced AS (SELECT *,row_number() OVER (PARTITION BY ${scopeCase} ORDER BY ${evidenceOrder}titleMatch DESC,rank,path) AS scopeRow FROM best_per_file WHERE fileRow=1)
+    SELECT path,symbol,heading,startLine,endLine,excerpt,rank,titleMatch,historical FROM balanced
+    ORDER BY ${evidenceOrder}titleMatch DESC,scopeRow,rank,path LIMIT ?`)
       .all(query.trim().toLowerCase(),terms.map((term) => `"${term.replaceAll('"', '""')}"`).join(" OR "), ...selectedScopes.flatMap(scope=>[scope,`${scope}/`,`${scope}/`]),...packages.flatMap(scope=>[`${scope}/`,`${scope}/`,scope]), Math.min(1000,Math.max(20,limit*3))) as Record<string,unknown>[];
     const direct=new Set(rows.map(row=>String(row.path))),expanded:Record<string,unknown>[]=[];
     for(const row of sourceOnly?[]:rows.slice(0,20)){
@@ -330,7 +345,25 @@ export class RepositoryEngine {
       }
     }
     const relationshipSlots=expanded.length&&limit>1?Math.min(expanded.length,Math.max(1,Math.floor(limit/4))):0;
-    const ordinary = [...rows.slice(0,limit-relationshipSlots),...expanded.slice(0,relationshipSlots)].map(row=>{row={...row,scope:scopeFor(String(row.path),packages)};const concept=this.db.prepare("SELECT type,metadata_json FROM knowledge_concepts WHERE path=?").get(String(row.path)) as {type:string;metadata_json:string}|undefined;return concept?{...row,...row.titleMatch?{reasons:["exact-title-match"]}:{},knowledge:{type:concept.type,...knowledgeSignals(JSON.parse(concept.metadata_json) as Record<string,unknown>)}}:row;});
+    const ordinary:Record<string,unknown>[] = [...rows.slice(0,limit-relationshipSlots),...expanded.slice(0,relationshipSlots)].map(row=>{row={...row,scope:scopeFor(String(row.path),packages)};const concept=this.db.prepare("SELECT type,metadata_json FROM knowledge_concepts WHERE path=?").get(String(row.path)) as {type:string;metadata_json:string}|undefined;return concept?{...row,...row.titleMatch?{reasons:["exact-title-match"]}:{},knowledge:{type:concept.type,...knowledgeSignals(JSON.parse(concept.metadata_json) as Record<string,unknown>)}}:row;});
+    if(!sourceOnly){
+      const procedures=this.db.prepare(`SELECT f.path,t.term,t.kind,t.metadata_json FROM procedure_terms t
+        JOIN files f ON f.id=t.file_id WHERE instr(' '||?||' ',' '||t.term||' ')>0 OR t.term=?
+        ORDER BY length(t.term) DESC,coalesce(json_extract(t.metadata_json,'$.updated'),'') DESC,f.path LIMIT 100`).all(query.toLowerCase().replace(/[?!,;:]+/g," ").replace(/\s+/g," ").trim(),query.trim().toLowerCase());
+      const found:Record<string,unknown>[]=[];
+      for(const procedure of procedures){
+        const path=String(procedure.path),meta=JSON.parse(String(procedure.metadata_json));
+        if(!inScope(path,selectedScopes)||meta.superseded&&!historicalQuery||found.some(row=>row.path===path))continue;
+        const sections=this.db.prepare("SELECT start_line AS startLine,end_line AS endLine,heading,substr(body,1,420) AS excerpt FROM chunks WHERE path=? ORDER BY start_line LIMIT 128").all(path);
+        const key=(heading:unknown)=>String(heading??"").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N} _-]/gu,"").trim().replace(/[\s_]+/g,"-")||"section";
+        const score=(value:unknown)=>terms.filter(term=>String(value??"").toLowerCase().includes(term)).length;
+        let chunk=sections[0],best=-1;
+        for(const section of sections){const rank=score(section.heading)*2+score(section.excerpt);if(rank>best){best=rank;chunk=section;}}
+        const sectionAnchor=chunk?.heading&&sections.filter(section=>key(section.heading)===key(chunk?.heading)).length===1?key(chunk.heading):null;
+        found.push({...chunk,sectionAnchor,path,rank:0,scope:scopeFor(path,packages),reasons:["applicable-procedure",String(procedure.kind)+":"+procedure.term],role:meta.role,applicableVersion:meta.version,supersededBy:meta.supersededBy,authoredAt:meta.created,updatedAt:meta.updated,provenance:"declared-procedure"});
+      }
+      if(found.length)ordinary.splice(0,ordinary.length,...[...found,...ordinary.filter(row=>!found.some(procedure=>procedure.path===row.path))].slice(0,limit));
+    }
     if (!includeExplanations || sourceOnly) return ordinary;
     const derived = await findExplanations(this.root, terms, path => this.fileApi(path), selectedScopes, limit);
     const derivedSlots = ordinary.length ? Math.min(derived.length, Math.floor(limit / 4)) : Math.min(derived.length, limit);
@@ -357,6 +390,36 @@ export class RepositoryEngine {
     try{packet=reviewPacket(await readSourceEvidence(this.root,relative));}catch{/* Unsafe or absent source is not returned. */}
     if(!file&&!packet)return{path:relative,found:false};
     return{path:relative,found:true,file:file??null,symbols:[],imports,analysisMode:"agent-review-required",reviewPacket:packet??null};
+  }
+
+  /** Resolve bounded, indexed relative module links. A route proves imports, not runtime execution. */
+  async moduleRoutes(entries:readonly string[],target:string):Promise<{entry:string;target:string;status:string;hops:{from:string;specifier:string;to:string}[]}[]> {
+    await this.ensureFresh();
+    const imports=this.db.prepare(`SELECT DISTINCT i.source FROM imports i JOIN files f ON i.file_id=f.id
+      WHERE f.path=? AND i.kind IN ('static-import','static-reexport') AND (i.source LIKE './%' OR i.source LIKE '../%') ORDER BY i.source LIMIT 48`);
+    const exists=this.db.prepare("SELECT 1 FROM files WHERE path=? AND status='parsed'");
+    const route=(entry:string)=>{
+      const queue=[{path:entry,hops:[] as {from:string;specifier:string;to:string}[]}];
+      const seen=new Set([entry]);
+      for(let index=0;index<queue.length&&index<120;index++){
+        const next=queue[index]!;
+        if(next.path===target&&exists.get(target))return {entry,target,status:"indexed-static-route",hops:next.hops};
+        if(next.hops.length>=6)continue;
+        for(const {source:specifier} of imports.all(next.path) as {source:string}[]){
+          const base=posix.normalize(posix.join(posix.dirname(next.path),specifier));
+          if(base.startsWith("../")||base.includes("\\"))continue;
+          const extension=posix.extname(base);
+          const mapped=extension===".js"?[base.slice(0,-3)+".ts",base.slice(0,-3)+".tsx"]:extension===".mjs"?[base.slice(0,-4)+".mts"]:extension===".cjs"?[base.slice(0,-4)+".cts"]:[];
+          const candidates=(extension?[base,...mapped]:[base,base+".ts",base+".tsx",base+".js",base+"/index.ts",base+"/index.js"]).filter(path=>exists.get(path));
+          if(candidates.length!==1||seen.has(candidates[0]!))continue;
+          const to=candidates[0]!;
+          seen.add(to);
+          queue.push({path:to,hops:[...next.hops,{from:next.path,specifier,to}]});
+        }
+      }
+      return {entry,target,status:"unresolved",hops:[]};
+    };
+    return [...new Set(entries)].slice(0,8).map(route);
   }
 
   /** Bounded changed-range names for documentation navigation; no call-graph expansion. */

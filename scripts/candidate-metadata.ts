@@ -83,20 +83,35 @@ export async function verifyCandidateHistory(docsRoot:string,history:CandidateSt
     if(actual!==receipt.sha256)throw new Error("Historical receipt changed: "+receipt.receipt);
   }
 }
+export function tasksWorkflowPin(text: string): string {
+  const workflow = YAML.parse(text) as { jobs?: { "real-cli"?: { steps?: { uses?: string; if?: string; with?: { repository?: string; ref?: string; path?: string } }[] } } };
+  const checkouts = (workflow.jobs?.["real-cli"]?.steps ?? []).filter(step =>
+    step.uses?.startsWith("actions/checkout@") && step.with?.repository === "polaralias/okf-tasks");
+  const candidates = checkouts.filter(step => /^[a-f0-9]{40}$/.test(step.with?.ref ?? ""));
+  const pinned = candidates[0];
+  if (candidates.length !== 1 || !pinned?.with?.ref) throw new Error("Expected one immutable Tasks checkout");
+  if (checkouts.length !== 1) {
+    const drift = checkouts.find(step => step !== pinned);
+    if (checkouts.length !== 2 || pinned.if !== "github.event_name != 'schedule'" ||
+        drift?.if !== "github.event_name == 'schedule'" || drift.with?.ref !== "main" ||
+        !pinned.with.path || pinned.with.path !== drift.with.path) {
+      throw new Error("Expected a scheduled-only Tasks drift checkout beside the pinned reference");
+    }
+  }
+  return pinned.with.ref;
+}
 export async function inspectCandidateMetadata(root:string,options:{tarball?:string;mirror?:string;requireQualifiedSource?:boolean}={}) {
   const status=await boundedJson(join(root,"docs/release-completion-status.json")) as CandidateStatus|InitialCandidateStatus;
   const pkg=await boundedJson(join(root,"package.json")) as {version:string};
   const skillText=await readFile(join(root,"skills/engineering-workflow/SKILL.md"),"utf8");
   const skill=YAML.parse(/^---\r?\n([\s\S]*?)\r?\n---/.exec(skillText)?.[1]??"") as {metadata:{version:string}};
-  const workflow=YAML.parse(await readFile(join(root,".github/workflows/okf-integration.yml"),"utf8")) as {jobs:{"real-cli":{steps:{with?:{repository?:string;ref?:string}}[]}}};
-  const pins=workflow.jobs["real-cli"].steps.filter(s=>s.with?.repository==="polaralias/okf-tasks");
-  if(pins.length!==1||!pins[0]!.with?.ref)throw new Error("Expected one immutable Tasks checkout");
+  const tasksSourceCommit=tasksWorkflowPin(await readFile(join(root,".github/workflows/okf-integration.yml"),"utf8"));
   const ledger=await boundedJson(join(root,"docs/repository-intelligence-qualification-ledger.json")) as {currentCandidate:unknown};
   const identity=await runtimeIdentity();
   if(!identity.runtime.complete||!identity.skill.complete||!identity.adapter.complete)throw new Error("Complete built artifact identity required");
   if(status.schemaVersion===3){
     const head=git(root,"rev-parse","HEAD");if(head.code!==0)throw new Error("Identified source required");
-    const owners:CandidateOwners={head:head.stdout.trim(),runtimeVersion:pkg.version,skillVersion:skill.metadata.version,runtimeDigest:identity.runtime.digest,skillDigest:identity.skill.digest,adapterVersion:identity.adapter.version,adapterDigest:identity.adapter.digest,tasksSourceCommit:pins[0]!.with!.ref!,ledgerCandidate:undefined};
+    const owners:CandidateOwners={head:head.stdout.trim(),runtimeVersion:pkg.version,skillVersion:skill.metadata.version,runtimeDigest:identity.runtime.digest,skillDigest:identity.skill.digest,adapterVersion:identity.adapter.version,adapterDigest:identity.adapter.digest,tasksSourceCommit,ledgerCandidate:undefined};
     const initialLedger=ledger as unknown as {initialCandidate:unknown};
     if(!isDeepStrictEqual(initialLedger.initialCandidate,status))throw new Error("Candidate drift: initial qualification ledger");
     if(options.tarball)owners.tarballSha256=createHash("sha256").update(await readFile(options.tarball)).digest("hex");
@@ -109,12 +124,12 @@ export async function inspectCandidateMetadata(root:string,options:{tarball?:str
     if(!ecosystem.includes(term))throw new Error("Candidate drift: ecosystem prose "+term);
   if(status.pendingComposition)for(const term of [status.pendingComposition.tasks.sourceCommit,status.pendingComposition.tasks.cliVersion,status.pendingComposition.upstream.version])
     if(!ecosystem.includes(term))throw new Error("Candidate drift: proposed ecosystem prose "+term);
-  if(!contract.includes(pins[0]!.with!.ref!))throw new Error("Candidate drift: qualification contract workflow pin");
+  if(!contract.includes(tasksSourceCommit))throw new Error("Candidate drift: qualification contract workflow pin");
   if(!/TPW.*archived\/excluded/.test(ecosystem))throw new Error("Candidate drift: TPW exclusion policy");
   const head=git(root,"rev-parse","HEAD");if(head.code!==0)throw new Error("Identified source required");
   const worktree=git(root,"status","--porcelain=v1","--untracked-files=normal");if(worktree.code!==0)throw new Error("Source status required");
   const owners:CandidateOwners={head:head.stdout.trim(),dirty:worktree.stdout.trim().length>0,runtimeVersion:pkg.version,skillVersion:skill.metadata.version,
-    runtimeDigest:identity.runtime.digest,skillDigest:identity.skill.digest,adapterVersion:identity.adapter.version,adapterDigest:identity.adapter.digest,tasksSourceCommit:pins[0]!.with!.ref!,ledgerCandidate:ledger.currentCandidate};
+    runtimeDigest:identity.runtime.digest,skillDigest:identity.skill.digest,adapterVersion:identity.adapter.version,adapterDigest:identity.adapter.digest,tasksSourceCommit,ledgerCandidate:ledger.currentCandidate};
   if(options.tarball)owners.tarballSha256=createHash("sha256").update(await readFile(options.tarball)).digest("hex");
   if(options.mirror)owners.mirror=await boundedJson(join(options.mirror,"RKE_SOURCE.json")) as Record<string,unknown>;
   return checkCandidateMetadata(status,owners,options.requireQualifiedSource);

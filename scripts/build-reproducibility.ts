@@ -4,6 +4,9 @@ import { git, sha256 } from "../src/io.js";
 import { repositoryPath } from "../src/paths.js";
 import { trustedGit, gitEnvironment } from "../src/trusted-git.js";
 
+const MAX_SOURCE_FILE_BYTES = 8 * 1024 * 1024;
+const MAX_SOURCE_BYTES = 64 * 1024 * 1024;
+
 /** Git's clean status can conceal newline conversion. Compare actual source bytes. */
 export async function assertCommittedSourceBytes(root:string):Promise<string> {
   const head=git(root,"rev-parse","HEAD");
@@ -17,8 +20,8 @@ export async function assertCommittedSourceBytes(root:string):Promise<string> {
   let bytes=0;
   for(const path of paths){
     const file=repositoryPath(root,path),stat=await lstat(file);
-    if(!stat.isFile()||stat.isSymbolicLink()||stat.size>4*1024*1024||(bytes+=stat.size)>64*1024*1024)throw new Error("Source inventory requires bounded regular files.");
-    const committed=spawnSync(trustedGit(root),["show",`${commit}:${path}`],{cwd:root,env:gitEnvironment(),windowsHide:true,maxBuffer:4*1024*1024});
+    if(!stat.isFile()||stat.isSymbolicLink()||stat.size>MAX_SOURCE_FILE_BYTES||(bytes+=stat.size)>MAX_SOURCE_BYTES)throw new Error(`Source inventory requires bounded regular files: ${path}`);
+    const committed=spawnSync(trustedGit(root),["show",`${commit}:${path}`],{cwd:root,env:gitEnvironment(),windowsHide:true,maxBuffer:MAX_SOURCE_FILE_BYTES});
     if(committed.status!==0||!Buffer.isBuffer(committed.stdout))throw new Error("Committed source bytes unavailable.");
     if(sha256(await readFile(file))!==sha256(committed.stdout))throw new Error(`Working source bytes differ from committed source: ${path}`);
   }

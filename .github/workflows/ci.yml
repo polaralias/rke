@@ -45,6 +45,7 @@ jobs:
       - run: npm run validate:release
       - run: npm run verify:no-python
       - run: npm run smoke:packed
+      - run: npm run smoke:tasks:packed -- --candidate
       - run: node dist/scripts/validate-candidate.js --packed
 
   distribution:

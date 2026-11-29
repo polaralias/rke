@@ -28,7 +28,7 @@ export function knowledgeSignals(meta:Record<string,unknown>,now=Date.now()){
   const generated=mapping(meta.generated),dates=events.map(event=>String(event!.at)).sort((a,b)=>Date.parse(b)-Date.parse(a));
   const execution=["Task","Workstream","Tracker Profile"].includes(String(meta.type));
   return {trustTier:events.some(event=>String(event!.by).startsWith("human:"))?"human-reviewed":events.length?"machine-confirmed":"unverified",status:execution?null:typeof meta.status==="string"?meta.status:"stable",...execution?{executionStatus:meta.status??null,executionOwner:"okf-tasks"}:{},
-    generatedAt:generated?.at??meta.timestamp??null,verifiedAt:dates[0]??null,staleAfter:meta.stale_after??null,declaredStale:instant(meta.stale_after)&&now>=Date.parse(String(meta.stale_after)),
+    authoredAt:meta.created??null,updatedAt:meta.updated??meta.timestamp??null,generatedAt:generated?.at??meta.timestamp??null,verifiedAt:dates[0]??null,staleAfter:meta.stale_after??null,declaredStale:instant(meta.stale_after)&&now>=Date.parse(String(meta.stale_after)),
     legacyVerification:meta.verification??null,authority:meta.authority??null};
 }
 

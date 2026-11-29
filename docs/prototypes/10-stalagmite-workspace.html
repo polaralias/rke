@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en-GB" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RKE · Workspace prototype</title>
+<!--
+MIT License
+
+Copyright (c) 2020-2021 Phosphor Icons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<style>
+/* Phosphor Icons regular, MIT. The license is embedded below. */
+@font-face{font-family:Phosphor;src:url(data:font/woff;base64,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) format('woff');font-display:block}
+:root{--bg:#09090a;--pn:#111113;--ln:#242428;--tx:#ececee;--mu:#9898a2;--hv:#19191c;--sel:#1f1f24;--ac:#79afff;--blue:#162439;--green:#86c8a1;--amber:#d9b77e;--red:#ed9a94;--radius:6px;color-scheme:dark}
+:root[data-theme=light]{--bg:#f5f5f3;--pn:#fff;--ln:#e0e0dc;--tx:#161618;--mu:#62626b;--hv:#efefec;--sel:#e9e9e5;--ac:#245bc6;--blue:#e7eefb;--green:#267046;--amber:#835915;--red:#9e3936;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}button,input,select,textarea{font:inherit;color:inherit}button,select,summary{cursor:pointer}button,a,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}button{touch-action:manipulation}a{color:var(--ac)}:focus-visible{outline:2px solid var(--ac);outline-offset:2px}h1,h2,h3,p,ul,ol,pre,dl{margin-top:0}h1{font-size:22px;letter-spacing:-.025em;line-height:1.25;margin-bottom:0}h2{font-size:17px;line-height:1.35;margin-bottom:10px}h3{font-size:13px;line-height:1.4;margin-bottom:7px}code,pre,.mono{font-family:ui-monospace,Consolas,monospace}code{font-size:.9em;overflow-wrap:anywhere}p{margin-bottom:12px}strong{font-weight:650}[hidden]{display:none!important}.muted,small{color:var(--mu)}.ic{font:normal 16px/1 Phosphor,sans-serif;display:inline-grid;place-items:center;flex:none}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.app{display:grid;grid-template:44px minmax(0,1fr) / 324px minmax(0,1fr);height:100dvh;overflow:hidden}.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--ln);min-width:0;background:var(--bg)}.brand{display:flex;align-items:center;gap:7px;color:var(--tx);text-decoration:none;font-weight:700;letter-spacing:-.015em;white-space:nowrap}.brand .ic{color:var(--ac);font-size:18px}.project{display:flex;align-items:center;gap:10px;border-inline-start:1px solid var(--ln);padding-inline-start:10px;min-width:0}.project button{border-color:transparent;padding-inline:3px}.project .branch{color:var(--mu);font-size:11px;display:flex;align-items:center;gap:5px;white-space:nowrap}.top-right{margin-left:auto;display:flex;gap:9px;align-items:center}.top-right label{display:flex;align-items:center;gap:6px;color:var(--mu);font-size:12px}.mobile-menu{display:none!important}.btn,.segment button,select,.input{background:var(--pn);border:1px solid var(--ln);border-radius:var(--radius);min-height:31px;padding:4px 9px}.btn,.segment button{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--tx);white-space:nowrap}.btn:hover,.segment button:hover{background:var(--hv)}.btn.icon{width:32px;padding:0}.btn.quiet{background:transparent;border-color:transparent;color:var(--mu)}.btn.quiet:hover{background:var(--hv);color:var(--tx)}.btn.action{background:var(--sel);font-weight:650}.btn.active,.btn[aria-pressed=true],.segment [aria-pressed=true]{border-color:var(--ac);color:var(--ac);font-weight:650}.btn.small{min-height:27px;font-size:12px;padding:3px 8px}.btn kbd{font-size:10px;margin-left:6px;color:var(--mu);font-family:inherit}.input{background:var(--bg);width:100%;min-width:0}.searchbox{display:flex;align-items:center;gap:8px;border:1px solid var(--ln);border-radius:var(--radius);background:var(--bg);padding-inline:9px;color:var(--mu)}.searchbox input{border:0;outline:none;background:none;min-width:0;width:100%;height:31px;padding:0;color:var(--tx)}.searchbox:focus-within{outline:2px solid var(--ac);outline-offset:1px}::placeholder{color:var(--mu)}
+.library{grid-area:2/1;display:grid;grid-template-rows:auto minmax(95px,1fr) auto minmax(130px,1.06fr) auto;background:var(--pn);border-right:1px solid var(--ln);min-width:0;min-height:0}.lib-top{padding:9px 12px 0}.segment{display:flex;gap:4px}.segment button{flex:1;font-size:12px;min-width:0;padding-inline:6px}.lib-top .searchbox{margin-top:8px}.lib-nav,.records{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}.lib-nav{padding:10px 12px 12px}.lib-nav section+section{border-top:1px solid var(--ln);margin-top:9px;padding-top:9px}.lib-nav h2{font-size:11px;font-weight:700;margin:0 0 6px;color:var(--tx)}.row{width:100%;border:0;background:none;text-align:left;border-radius:var(--radius);display:flex;align-items:center;gap:8px;min-width:0;min-height:30px;padding:4px 8px;color:var(--tx)}.row:hover{background:var(--hv)}.row[aria-current=true]{background:var(--sel);box-shadow:inset 2px 0 var(--ac)}.row .ic{color:var(--mu)}.row[aria-current=true] .ic{color:var(--ac)}.row .tail{margin-left:auto;color:var(--mu);white-space:nowrap}.row small{font-size:11px}.row .row-text{display:grid;min-width:0;gap:2px}.row .row-text>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lib-head{display:flex;align-items:center;justify-content:space-between;gap:7px;border-block:1px solid var(--ln);padding:5px 12px;min-height:35px;color:var(--mu);font-size:12px}.lib-head select{min-height:25px;padding:1px 5px;font-size:11px}.records{padding:4px 12px 8px}.records .row{min-height:45px;align-items:flex-start;gap:9px;padding-block:6px}.records .row .ic{margin-top:2px}.records strong{font-size:13px}.library-foot{border-top:1px solid var(--ln);padding:7px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mu);font-size:11px}.library-foot span:first-child{display:flex;gap:5px;align-items:center}.library-foot .ic{font-size:13px}.empty{color:var(--mu);padding:10px 7px;font-size:13px}
+.main{grid-area:2/2;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;min-height:68px;border-bottom:1px solid var(--ln)}.heading>div:first-child{min-width:0}.path{display:flex;align-items:center;flex-wrap:wrap;gap:5px;color:var(--mu);font-size:12px;margin-bottom:3px}.path .ic{font-size:11px}.heading-actions,.actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.heading-actions{justify-content:flex-end}.strip{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;padding:7px 20px;border-bottom:1px solid var(--ln);min-height:37px;font-size:12px}.strip-label{color:var(--mu);white-space:nowrap;font-size:11px;letter-spacing:.035em;text-transform:uppercase}.chip{min-height:23px;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ln);padding:2px 8px;border-radius:99px;font-size:11px;line-height:1.35;white-space:nowrap;color:var(--mu)}button.chip{background:transparent;color:var(--tx)}button.chip:hover{background:var(--sel)}.chip .ic{font-size:13px}.chip.info{color:var(--ac);background:var(--blue);border-color:transparent}.chip.ok{color:var(--green)}.chip.warn{color:var(--amber)}.chip.bad{color:var(--red)}.content-grid{display:grid;grid-template-columns:minmax(0,1fr);min-height:0;flex:1}.content-grid.with-panel{grid-template-columns:minmax(0,1fr) 270px}.scroll{overflow:auto;min-height:0;min-width:0;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}.article{width:min(100% - 44px,690px);margin:0 auto;padding:25px 0 36px;font-size:15px;line-height:1.68}.article h2{font-size:18px;letter-spacing:-.015em;margin:23px 0 7px}.article h2:first-child{margin-top:0}.article li+li{margin-top:3px}.article .lead{font-size:16px;color:var(--tx)}.article ul,.article ol{padding-left:22px}.article .linked-list{padding-left:0;list-style:none}.article .linked-list .row{padding-inline:3px}.article pre,.source,.command{background:var(--pn);border:1px solid var(--ln);border-radius:var(--radius);padding:11px 12px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx);font-size:12px;line-height:1.6}.article .checklist{list-style:none;padding-left:0;margin-bottom:16px}.checklist label{display:flex;gap:9px;align-items:baseline}.checklist input{accent-color:var(--ac)}.callout{border-left:2px solid var(--ac);background:var(--pn);padding:9px 12px;margin:16px 0;color:var(--mu);font-size:13px}.inspector{border-left:1px solid var(--ln);background:var(--pn);padding:14px 13px;overflow:auto;min-width:0}.inspector header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:11px}.inspector header h2{margin:0;font-size:14px}.inspector section+section{border-top:1px solid var(--ln);padding-top:12px;margin-top:13px}.inspector p,.inspector .row{font-size:12px;overflow-wrap:anywhere}.inspector dl,.properties{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:12px;margin-bottom:8px}.inspector dd,.properties dd{margin:0;overflow-wrap:anywhere}.inspector dt,.properties dt{color:var(--mu)}.foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 20px;min-height:35px;border-top:1px solid var(--ln);color:var(--mu);font-size:11px}.foot .push{margin-left:auto}.foot .btn{min-height:25px;font-size:11px}.foot .btn.active{background:var(--sel);color:var(--tx);border-color:var(--ln)}
+.wide{padding:16px 20px 25px}.wide>p:first-child{color:var(--mu)}.wide .searchbox{max-width:660px}.operation-list{max-width:830px;border-top:1px solid var(--ln);margin-top:16px}.operation{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 1px;border-bottom:1px solid var(--ln)}.operation>div{min-width:0}.operation h3{margin:0 0 3px;font-size:14px}.operation p{margin-bottom:0;font-size:13px;color:var(--mu)}.operation code{display:block;margin-top:4px;color:var(--mu)}.list-button{width:100%;text-align:left;display:flex;align-items:flex-start;gap:9px;justify-content:space-between;background:transparent;border:0;color:var(--tx);padding:4px 4px;border-radius:var(--radius)}.list-button:hover{background:var(--hv)}.list-button .ic{margin-top:2px}.preview{max-width:830px;margin-bottom:15px;padding:12px;border:1px solid var(--ln);border-radius:var(--radius);background:var(--pn)}.preview h2{margin:0 0 5px}.preview p:last-child{margin-bottom:0}.preview pre{margin:8px 0}.task-card small,.result-meta{font-size:11px}.result-query{margin-top:15px;font-size:12px;color:var(--mu)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(142px,1fr));gap:8px;align-items:stretch;min-width:750px;min-height:320px}.lane{background:var(--pn);border:1px solid var(--ln);border-radius:var(--radius);padding:8px}.lane-head{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:8px;min-height:34px}.lane-head h2{font-size:12px;margin:0}.count{font-size:11px;color:var(--mu);display:grid;place-items:center;width:21px;height:21px;flex:none;border-radius:50%;border:1px solid var(--ln)}.task-card{display:grid;gap:5px;width:100%;text-align:left;border:1px solid var(--ln);background:var(--bg);border-radius:var(--radius);padding:8px;margin-bottom:6px}.task-card:hover,.task-card[aria-current=true]{background:var(--sel)}.task-card[aria-current=true]{border-color:var(--ac)}.task-card strong{font-size:13px;line-height:1.38}.task-card .chips{display:flex;flex-wrap:wrap;gap:4px}.lane-empty{padding:7px 1px;color:var(--mu);font-size:12px}.task-grid .inspector label{display:grid;gap:4px;margin-bottom:12px}.task-grid .inspector select{width:100%}.task-id{font-size:11px;color:var(--mu)}.lane-tabs{display:none}.task-list{min-width:0}
+.graph-wrap{padding:14px 20px 18px}.graph-controls{display:flex;align-items:center;gap:6px;margin-bottom:10px}.graph-controls span{margin-right:auto;font-size:12px;color:var(--mu)}.graph-window{position:relative;overflow:hidden;min-height:365px;height:min(55vh,520px);border:1px solid var(--ln);border-radius:var(--radius);background-color:var(--bg);background-image:radial-gradient(var(--ln) 1px,transparent 1px);background-size:19px 19px;touch-action:none;cursor:grab}.graph-window:active{cursor:grabbing}.graph-scene{position:absolute;inset:0;transform-origin:center}.edge{position:absolute;height:1px;background:var(--mu);opacity:.5;transform-origin:left center;pointer-events:none}.edge.active{background:var(--ac);opacity:.85}.graph-node{position:absolute;transform:translate(-50%,-50%);display:grid;gap:1px;min-width:105px;max-width:158px;padding:6px 8px;text-align:left;cursor:pointer;background:var(--pn);border:1px solid var(--ln);border-radius:var(--radius);line-height:1.35}.graph-node strong{font-size:12px}.graph-node small{font-size:10px}.graph-node[aria-current=true]{border-color:var(--ac);box-shadow:0 0 0 2px var(--blue)}.legend{display:flex;gap:10px;color:var(--mu);font-size:12px;margin-top:8px}.legend .ic{font-size:13px}
+dialog{background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:0;width:min(520px,calc(100% - 24px));max-height:85dvh}dialog::backdrop{background:#0008}.dialog-head,.dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:10px 13px;border-bottom:1px solid var(--ln)}.dialog-head h2{margin:0}.dialog-footer{border-bottom:0;border-top:1px solid var(--ln);justify-content:flex-end}.dialog-body{padding:13px;overflow:auto}.dialog-body label{display:grid;gap:4px;margin-bottom:10px}.dialog-body textarea{min-height:95px;resize:vertical}.dialog-body .row{margin-top:2px}.toast{position:fixed;inset:auto 14px 45px auto;max-width:min(380px,calc(100vw - 28px));border:1px solid var(--ac);border-radius:var(--radius);color:var(--tx);background:var(--pn);padding:8px 12px;font-size:13px;z-index:9}.mobile-backdrop{display:none}.doc-editor{width:100%;min-height:280px;resize:vertical;background:var(--pn);font:13px/1.6 ui-monospace,Consolas,monospace;padding:10px}.section-link{scroll-margin-top:14px}.screen-note{color:var(--mu);font-size:12px}
+@media(max-width:1180px){.app{grid-template-columns:288px minmax(0,1fr)}.content-grid.with-panel{grid-template-columns:minmax(0,1fr) 226px}.board{grid-template-columns:repeat(5,minmax(135px,1fr));min-width:707px}}
+@media(max-width:900px){.app{grid-template-columns:254px minmax(0,1fr)}.heading,.strip,.foot,.wide,.graph-wrap{padding-inline:13px}.content-grid.with-panel{grid-template-columns:minmax(0,1fr)}.content-grid.with-panel>.inspector{position:fixed;z-index:4;right:0;top:44px;bottom:0;width:min(310px,90vw);box-shadow:-10px 0 35px #0004}.project .branch{display:none}}
+@media(max-width:700px){.app{grid-template:46px minmax(0,1fr) / minmax(0,1fr)}.top{gap:6px;padding-inline:8px}.mobile-menu{display:inline-flex!important}.top-right{gap:4px}.top-right label>span,.top-right kbd,.find-label{display:none}.top-right select{max-width:80px;font-size:12px}.project{padding-inline-start:5px}.project button{max-width:128px;overflow:hidden;text-overflow:ellipsis}.main{grid-area:2/1}.library{display:none;position:fixed;z-index:6;top:46px;bottom:0;left:0;width:min(355px,92vw);grid-template-rows:auto minmax(85px,1fr) auto minmax(110px,1fr) auto}.app.drawer-open .library{display:grid}.app.drawer-open .mobile-backdrop{display:block;position:fixed;z-index:5;inset:46px 0 0;background:#0008;border:0;border-radius:0}.content-grid.with-panel>.inspector{top:46px}.heading{align-items:flex-start;min-height:60px;padding-block:9px}.heading h1{font-size:19px}.heading-actions .btn{min-height:34px;font-size:12px}.strip{padding-block:6px}.article{width:calc(100% - 26px);padding-top:17px;font-size:14px}.article .lead{font-size:15px}.article h2{font-size:17px}.wide{padding-block:12px}.lane-tabs{display:flex;margin-bottom:9px;overflow:auto;gap:4px}.lane-tabs button{flex:none;font-size:11px}.board{display:block;min-width:0;min-height:0}.board .lane:not(.mobile-active){display:none}.task-card{min-height:65px}.graph-window{height:50dvh;min-height:310px}.graph-node{min-width:64px;max-width:94px;padding:5px}.graph-node strong{font-size:10px}.graph-node small{font-size:9px}.operation{gap:7px}.operation .btn{font-size:11px}.foot{min-height:37px}.foot .foot-secondary{display:none}}
+@media(prefers-reduced-motion:no-preference){button,.row{transition:background-color 120ms,border-color 120ms,color 120ms}}
+.board:has(.lane:only-child){grid-template-columns:minmax(0,1fr);min-width:0}
+.dialog-body label.searchbox{display:flex}
+.library{grid-template-rows:auto auto auto minmax(0,1fr) auto}
+.lib-nav{max-height:min(380px,46dvh)}
+.lib-nav .folder-row{padding-left:16px}
+.note-connections{gap:7px 22px}
+.connection-group{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.context-panel section+section{margin-top:12px;padding-top:12px;border-top:1px solid var(--ln)}
+.context-panel .connection-group+.connection-group{margin-top:7px}
+@media(max-width:700px){.heading:has([data-context]){flex-wrap:wrap}.note-connections .connection-group{width:100%}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <button class="btn icon quiet mobile-menu" id="mobile-menu" aria-label="Open library" aria-controls="library" aria-expanded="false"></button>
+    <a class="brand" href="#reader" aria-label="RKE Reader"><span id="brand-icon"></span>RKE</a>
+    <div class="project"><button class="btn" data-action="project" aria-label="Project menu" aria-haspopup="dialog">rke</button><span class="branch" id="branch"></span></div>
+    <div class="top-right"><button class="btn" data-action="find" aria-haspopup="dialog" id="find-button"></button><label><span>Theme</span><select id="theme" aria-label="Theme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label></div>
+  </header>
+  <aside class="library" id="library" aria-label="Workspace library">
+    <div class="lib-top"><nav class="segment" id="groups" aria-label="Workspace areas"></nav><label class="searchbox" id="library-search"><span id="filter-icon"></span><input id="filter" type="search" placeholder="Filter library" aria-label="Filter library"></label></div>
+    <nav class="lib-nav" id="nav" aria-label="Workspace views"></nav>
+    <div class="lib-head"><span id="record-count" role="status"></span><select id="sort" aria-label="Sort library"><option value="default">Workspace order</option><option value="name">Title A–Z</option></select></div>
+    <div class="records" id="records"></div>
+    <div class="library-foot"><span id="sample-label"></span><button class="btn small quiet" data-go="workspace">Workspace settings</button></div>
+  </aside>
+  <button aria-label="Close library" class="mobile-backdrop" data-action="drawer-close"></button>
+  <main class="main" id="main" tabindex="-1"></main>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="application/json" id="embedded-state">{}</script>
+<script>
+'use strict';
+const $=selector=>document.querySelector(selector);
+const glyphs={stack:0xe466,branch:0xe278,down:0xe136,right:0xe13a,search:0xe30c,book:0xe0e6,board:0xeb54,graph:0xeb58,code:0xe1bc,tree:0xe67c,diff:0xe27c,checklist:0xeadc,sync:0xe094,terminal:0xeae8,gear:0xe270,package:0xe390,plus:0xe3d4,list:0xe2f0,close:0xe4f6,arrow:0xe06c,check:0xe184,warn:0xe4e2,file:0xe23a,folder:0xe24a,link:0xe2e6,clock:0xe19a,download:0xe20c,panel:0xec24,fit:0xe1d6,copy:0xe1ca,shield:0xe40c,devices:0xeba4,timer:0xe492};
+const icon=name=>`<i class="ic" aria-hidden="true">${String.fromCharCode(glyphs[name]??glyphs.file)}</i>`;
+const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const button=(label,attr='',glyph='',classes='')=>`<button class="btn ${classes}" ${attr}>${glyph?icon(glyph):''}${esc(label)}</button>`;
+const chip=(label,tone='')=>`<span class="chip ${tone}">${esc(label)}</span>`;
+const link=(label,view,id,glyph='link')=>`<button class="chip" data-go="${view}" data-id="${id}">${icon(glyph)}${esc(label)}</button>`;
+const contextButton=(scope,id='',classes='')=>button('View context',`data-context="${scope}" data-id="${esc(id)}" aria-haspopup="dialog"`,'search',classes);
+const statusTone={Proposed:'',Ready:'info','In progress':'info',Blocked:'warn',Done:'ok',Stale:'warn',Verified:'ok',Pending:'warn'};
+const lanes=['Proposed','Ready','In progress','Blocked','Done'];
+const groups={
+  repository:{label:'Repository',sections:[['Explore',['reader','search','structure','graph']],['Review',['changes']]]},
+  tasks:{label:'Tasks',sections:[['Execute',['board','trackers']],['Coordinate',['workflow','agents']]]}
+};
+const workspaceTools=['workspace','host','qualification','export'];
+const views={reader:['Reader','book'],search:['Context search','search'],structure:['Code structure','tree'],graph:['Graph','graph'],changes:['Changes & impact','diff'],board:['Task board','board'],trackers:['Tracker sync','sync'],workflow:['Engineering workflow','checklist'],agents:['Agent sessions','terminal'],workspace:['Projects & storage','stack'],host:['Host integration','devices'],qualification:['Release qualification','shield'],export:['Offline export','download']};
+const documents=[
+  {id:'runbook',title:'Tracker reconciliation',file:'docs/knowledge/tracker-reconciliation.md',type:'Runbook',status:'Stale',source:'src/tasks/trackers.ts',summary:'Resolve shared tracker issues without overwriting human edits or losing pending sync state.',sections:[['Before you sync','Confirm the Tracker Profile, repository scope and remote identity. Inspect every local binding for the issue, including references and contributions. If several writers could own the same issue, resolve ownership before preparing a write.'],['After an interrupted write','Inspect the pending state and compare the provider read-back with the expected owned section. A matching read-back can close the pending write. When the owned marker or membership has changed, stop and review the conflict before retrying.'],['Verify the procedure','Review the changed reconciliation source and its tests against this runbook. Record explicit verification once the documented procedure reflects the active implementation.']]},
+  {id:'architecture',title:'RKE architecture',file:'docs/knowledge/rke-architecture.md',type:'Architecture',status:'Verified',source:'src/operations.ts',summary:'How the shared runtime exposes repository operations through CLI, MCP and the local reader.',sections:[['Runtime boundaries','CLI and MCP dispatch through the shared operation registry. Repository selection and caller authority are evaluated before a domain handler runs.'],['Task and knowledge records','Task state and authored knowledge keep separate validation rules. Source bindings connect verified knowledge to implementation evidence.']]},
+  {id:'context',title:'Repository context',file:'docs/knowledge/code-context.md',type:'Reference',status:'Verified',source:'src/repository-engine.ts',summary:'Search, source bindings and evidence freshness in the repository index.',sections:[['Search','The local index ranks source and documentation evidence for a bounded query. Scope narrows the search to a caller-selected part of the repository.'],['Freshness','Index refresh updates search evidence. Explicit source review establishes the verification status of a bound document.']]},
+  {id:'migration',title:'Tasks cutover',file:'docs/tasks-0.2-implementation-plan.md',type:'Plan',status:'Pending',source:'src/okf-migration.ts',summary:'Open a copied Tasks project in RKE, verify the records and rehearse a safe return path.',sections:[['Preview the move','Inspect destination collisions, task records, ownership files and private material before staging any copy.'],['Confirm recovery','Interrupt the move in a rehearsal, recover the source or verified destination, then reopen with both producers.']]},
+  {id:'release',title:'Release qualification',file:'docs/release-qualification-contract.md',type:'Policy',status:'Pending',source:'scripts/candidate-metadata.ts',summary:'Bind qualification evidence to one identified runtime, skill composition and tarball.',sections:[['Candidate identity','Record the source commit, runtime digest, skill identities and tarball integrity.'],['Complete release','Gather independent methodology, agent, language, host, reader, effectiveness and distributable evidence.']]}
+];
+const noteLinks=[
+  ['migration','runbook','References the sync recovery procedure'],
+  ['runbook','context','References source bindings and verification'],
+  ['context','architecture','References the runtime boundaries'],
+  ['release','migration','References migration qualification']
+];
+const initialTasks=[
+  {id:'T1',title:'Align candidate metadata',status:'Ready',tag:'Release',doc:'release',summary:'Give the release validator and CI one machine-readable OKF Tasks pin.'},
+  {id:'T2',title:'Complete portable record parity',status:'Done',tag:'Tasks 0.2',doc:'migration',summary:'Retain pinned validator and producer evidence.'},
+  {id:'T3',title:'Check relationship commands',status:'Ready',tag:'Tasks 0.2',doc:'runbook',summary:'Exercise inspect, link, convert and unlink through CLI and MCP.'},
+  {id:'T4',title:'Recover an interrupted tracker sync',status:'In progress',tag:'Tracker',doc:'runbook',issue:true,summary:'Converge on retry after a provider accepted a write but the client timed out.'},
+  {id:'T5',title:'Rehearse mixed-project migration',status:'Blocked',tag:'Migration',doc:'migration',issue:true,summary:'Move a copied project with two contributors and verify the next sync preview.'},
+  {id:'R4',title:'Resolve the active runtime path',status:'In progress',tag:'Retrieval',doc:'context',summary:'Follow package declarations through CLI dispatch to the registered operation.'},
+  {id:'R5',title:'Verify repeat hook installation',status:'Ready',tag:'Host',doc:'context',summary:'Preserve independently owned hooks across repeated installation.'},
+  {id:'UI',title:'Walk through the exported Reader',status:'Proposed',tag:'Workspace',doc:'architecture',summary:'Follow a task to its governing procedure while offline.'},
+  {id:'G6',title:'Qualify the packed candidate',status:'Blocked',tag:'Release',doc:'release',summary:'Run the installed workflow on Windows and Linux with a single tarball.'}
+];
+const sources=[
+  {id:'trackers',title:'Tracker reconciliation handler',file:'src/tasks/trackers.ts',symbol:'trackerCommand',op:'task_tracker_sync',doc:'runbook',summary:'Dispatches sync and relationship operations for a selected tracker binding.',hops:['package.json · bin.rke','dist/src/cli.js · CLI entry','src/cli-routes.ts · task tracker sync','src/operations.ts · task_tracker_sync','src/tasks/trackers.ts · trackerCommand'],code:'// Representative route excerpt\nCLI: rke task tracker sync\nOperation: task_tracker_sync\nHandler: trackerCommand(root, "sync", args)\n\nRelated state: tasks/.tracker-sync/<identity>.json'},
+  {id:'guide',title:'Repository guidance',file:'src/context-guidance.ts',symbol:'contextGuide',op:'repo_context_guide',doc:'context',summary:'Returns applicable procedures, declared package entries and bound document status.',hops:['package.json · bin.rke','dist/src/cli.js · CLI entry','src/cli-routes.ts · context guide','src/operations.ts · repo_context_guide','src/context-guidance.ts · contextGuide'],code:'// Representative route excerpt\nCLI: rke context guide <query>\nOperation: repo_context_guide\nHandler: contextGuide(root, query, changedPath)'},
+  {id:'move',title:'Project migration',file:'src/okf-migration.ts',symbol:'migrateProject',op:'okf_project_migrate_preview',doc:'migration',summary:'Plans and stages record moves between repository and external storage.',hops:['dist/src/cli.js · CLI entry','src/operations.ts · okf_project_migrate_preview','src/okf-migration.ts · project migration'],code:'CLI: rke project migrate-preview --mode external\nOperation: okf_project_migrate_preview\nOutput: staged item list and reviewed digest'}
+];
+const operations={
+  trackers:{intro:'Inspect a shared issue and review the next reconciliation before publishing.',rows:[['shared','GitHub issue #42','Contribution group · T4 and T5','rke task inspect-external --task recover-tracker-sync'],['sync','Review sample sync plan','Review ownership, planned changes and provider read-back.',''],['profile','Validate Tracker Profiles','Inspect configured GitHub, GitLab, Linear and ClickUp transports.','rke task tracker validate']]},
+  workflow:{intro:'Inspect phases, gates and continuity for the selected repository.',rows:[['state','Workflow state','Deliver · task tracking lightweight','rke resume'],['gates','Closure assessment','Review validation, reconciliation and knowledge obligations.','rke closure assess'],['handoff','Local handoff','Inspect a saved continuation with its evidence references.','rke handoff inspect']]},
+  agents:{intro:'Review scoped task context, local claims and prepared handoffs.',rows:[['prepare','Prepare agent handoff','Review the task, source evidence and runbook before an agent starts.','rke agent prepare --task recover-tracker-sync --provider codex --intent implementation'],['claims','Task claims','Inspect the actor, lease and recovery state for the current record.','rke task claims'],['activity','Session status','Inspect the status and receipts for a selected local agent session.','rke agent status --run example-run']]},
+  workspace:{intro:'Manage how project roots, task records and knowledge are opened.',rows:[['members','Workspace members','rke · active repository. okf-tasks · reference repository.','rke workspace inspect'],['migration','Preview storage migration','Review staged files, ownership data and destination collisions.','rke project migrate-preview --mode external'],['recovery','Inspect migration recovery','Review the journal and decide which copy should retain authority.','rke project recover-preview']]},
+  host:{intro:'Inspect host routing, MCP configuration and owned hooks.',rows:[['codex','Codex','Inspect the MCP launcher and selected root.','rke host inspect --host codex'],['claude','Claude Code','Review optional context hooks and preserved independent settings.','rke host preview --host claude'],['git','Git pre-push','Inspect the configured hook and its repository scope.','rke host inspect --host git'],['service','Background service','Review the status of the local workspace host.','rke service status']]},
+  qualification:{intro:'Review the evidence still needed for a complete release.',rows:[['G0','G0 · Methodology preservation','Independent Engineering Workflow journey.',''],['G1','G1 · Agent outcomes','Repository intelligence and operating procedure use.',''],['G2','G2 · Language and project coverage','Representative repositories and supported runtimes.',''],['G3','G3 · Host composition','Installed runtime, MCP process and selected skills.',''],['G4','G4 · Reader utility','Browser evidence and human walkthrough.',''],['G5','G5 · Effectiveness and cost','Controlled evaluation against baseline discovery.',''],['G6','G6 · Exact distributable','Hosted CI and installed tarball journeys.','rke qualification inspect']]},
+  export:{intro:'Take a self-contained copy of this workspace prototype offline.',rows:[['snapshot','Download workspace snapshot','Includes the example records, navigation and current draft changes.','rke view export-project'],['markdown','Download the selected runbook','Portable Markdown with any edits made in this prototype.','']]}
+};
+
+const embedded=JSON.parse($('#embedded-state').textContent);
+function readLocal(key,fallback){try{return JSON.parse(localStorage.getItem('rke-split-demo:'+key))??fallback;}catch{return fallback;}}
+function writeLocal(key,value){try{localStorage.setItem('rke-split-demo:'+key,JSON.stringify(value));}catch{/* A local snapshot works without storage. */}}
+const state={view:'reader',group:'repository',doc:'runbook',task:'T4',source:'trackers',node:'issue',repo:embedded.repo??'rke',panel:false,readerMode:'visual',editText:'',boardMode:'board',changed:'src/tasks/trackers.ts',operation:'',filter:'',search:'tracker reconciliation',status:'All statuses',phoneLane:'In progress',zoom:1,panX:0,panY:0,timer:null,tasks:embedded.tasks??readLocal('tasks',initialTasks),drafts:embedded.drafts??readLocal('drafts',{}),checks:embedded.checks??readLocal('checks',{}),verified:embedded.verified??readLocal('verified',{}),offline:Boolean(embedded.offline)};
+function save(key){if(!state.offline)writeLocal(key,state[key]);}
+const getDoc=id=>documents.find(doc=>doc.id===id)??documents[0];
+const getTask=id=>state.tasks.find(task=>task.id===id);
+const getSource=id=>sources.find(source=>source.id===id)??sources[0];
+const docStatus=doc=>state.verified[doc.id]?'Verified':doc.status;
+const groupFor=view=>Object.keys(groups).find(group=>groups[group].sections.some(([,items])=>items.includes(view)));
+const titleOf=view=>views[view][0];
+const branchName=()=>state.repo==='rke'?'feat/integrated-tasks-visualisation':'main';
+function currentView(){
+  const ids={reader:state.doc,structure:state.source,board:state.panel?state.task:'',graph:state.panel?state.node:'',trackers:state.operation};
+  return '#'+state.view+(ids[state.view]?'/'+ids[state.view]:'');
+}
+function setRoute(view,id='',write=true){
+  if(!Object.hasOwn(views,view))return;
+  const prior=state.view;
+  if(prior!==view){state.operation='';state.filter='';$('#filter').value='';state.panel=false;state.readerMode='visual';}
+  state.view=view;
+  state.group=groupFor(view)??state.group;
+  if(view==='reader'&&id){state.doc=getDoc(id).id;state.readerMode='visual';}
+  if(view==='structure'&&id)state.source=getSource(id).id;
+  if(view==='board'&&getTask(id)){state.task=id;state.phoneLane=getTask(id).status;state.panel=true;}
+  else if(view==='board')state.panel=false;
+  if(view==='graph'){state.panel=nodes.some(node=>node.id===id);if(state.panel)state.node=id;}
+  if(view==='trackers'){state.operation=operations.trackers.rows.some(([key])=>key===id)?id:'';}
+  if(write&&location.hash!==currentView())history.pushState(null,'',currentView());
+  setDrawer(false);
+  render();
+}
+function loadRoute(){const [view,id]=location.hash.slice(1).split('/');setRoute(Object.hasOwn(views,view)?view:'reader',id,false);}
+function setDrawer(open){$('#app').classList.toggle('drawer-open',open);$('#mobile-menu').setAttribute('aria-expanded',String(open));$('#mobile-menu').setAttribute('aria-label',open?'Close library':'Open library');}
+function toast(message){const out=$('#toast');out.textContent=message;out.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>out.hidden=true,2700);}
+function updateProject(){ $('.project button').innerHTML=`${icon('folder')}${esc(state.repo)}${icon('down')}`;$('#branch').innerHTML=icon('branch')+esc(branchName());$('#sample-label').innerHTML=`${icon('shield')}${state.offline?'Offline prototype':'Sample workspace'}`;}
+function renderLibrary(){
+  const group=state.group;
+  $('#groups').innerHTML=Object.entries(groups).map(([key,value])=>`<button data-group="${key}" aria-pressed="${key===group}">${value.label}</button>`).join('');
+  const groupNav=groups[group].sections.map(([label,items])=>`<section><h2>${label}</h2>${items.map(view=>`<button class="row" ${state.view===view?'aria-current="true"':''} data-go="${view}">${icon(views[view][1])}<span>${views[view][0]}</span>${view==='board'?`<small class="tail">${state.tasks.length}</small>`:''}</button>`).join('')}</section>`).join('');
+  const folders=group==='repository'?`<section><h2>Folders</h2>${[['docs','reader','runbook',documents.length],['src','structure','trackers',sources.length],['tasks','board','',state.tasks.length]].map(([name,view,id,count])=>`<button class="row folder-row" data-go="${view}" data-id="${id}">${icon('folder')}<span>${name}</span><small class="tail">${count}</small></button>`).join('')}</section>`:'';
+  $('#nav').innerHTML=groupNav+folders;
+  const collection=group==='repository'
+    ?documents.map(doc=>({...doc,view:'reader',meta:`${doc.type} · ${docStatus(doc)}`,glyph:'file',active:state.view==='reader'&&state.doc===doc.id}))
+    :state.tasks.map(task=>({...task,view:'board',meta:`${task.id} · ${task.status}`,glyph:'checklist',active:state.view==='board'&&state.panel&&state.task===task.id}));
+  const query=state.filter.toLowerCase().trim();
+  const records=collection.filter(record=>`${record.title} ${record.meta} ${record.file??''}`.toLowerCase().includes(query));
+  if($('#sort').value==='name')records.sort((a,b)=>a.title.localeCompare(b.title));
+  $('#record-count').textContent=`${records.length} ${group==='repository'?'documents':'tasks'}`;
+  $('#records').innerHTML=records.map(record=>`<button class="row" data-go="${record.view}" data-id="${record.id}" ${record.active?'aria-current="true"':''}>${icon(record.glyph)}<span class="row-text"><strong>${esc(record.title)}</strong><small>${esc(record.meta)}</small></span></button>`).join('')||'<p class="empty">No matching records.</p>';
+}
+function heading(title,path,actions=''){return `<header class="heading"><div><div class="path">${esc(state.repo)} ${icon('right')} ${esc(path)}</div><h1>${esc(title)}</h1></div>${actions?`<div class="heading-actions">${actions}</div>`:''}</header>`;}
+function footer(left='',right='Sample workspace'){return `<footer class="foot">${left}<span class="push">${esc(state.offline?'Offline snapshot':right)}</span></footer>`;}
+function strip(label,content){return `<div class="strip"><span class="strip-label">${esc(label)}</span>${content}</div>`;}
+function panel(title,content){return `<aside class="inspector" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2>${button('','data-action="panel" aria-label="Close details"','close','icon quiet')}</header>${content}</aside>`;}
+function download(filename,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const anchor=document.createElement('a');anchor.href=url;anchor.download=filename;anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function markdownOf(doc){return state.drafts[doc.id]??`# ${doc.title}\n\n${doc.summary}\n\n${doc.sections.map(([title,body])=>`## ${title}\n\n${body}`).join('\n\n')}\n`;}
+function markdownPreview(text){return text.trim().split(/\n\s*\n/).map(block=>block.startsWith('## ')?`<h2>${esc(block.slice(3))}</h2>`:block.startsWith('# ')?'':`<p>${esc(block).replaceAll('\n','<br>')}</p>`).join('');}
+function noteConnections(doc){
+  const directions=[['Incoming',1,0],['Outgoing',0,1]];
+  return directions.map(([label,selected,other])=>{
+    const notes=noteLinks.filter(edge=>edge[selected]===doc.id).map(edge=>{
+      const target=getDoc(edge[other]);
+      return `<button class="chip" data-go="reader" data-id="${target.id}" title="${esc(edge[2])}">${icon('file')}${esc(target.title)}</button>`;
+    });
+    return `<div class="connection-group" role="group" aria-label="${label} note connections"><span class="strip-label">${label}</span>${notes.join('')||'<span class="muted">None</span>'}</div>`;
+  }).join('');
+}
+function reader(){
+  const doc=getDoc(state.doc);
+  const tracked=doc.id==='runbook';
+  const src=sources.find(item=>item.file===doc.source);
+  const docDetails=`<section><h3>Source binding</h3><dl><dt>State</dt><dd>${chip(docStatus(doc),statusTone[docStatus(doc)])}</dd><dt>Source</dt><dd><code>${esc(doc.source)}</code></dd></dl><p>${docStatus(doc)==='Stale'?'The bound source changed after the last recorded review.':'This record carries an example source binding.'}</p>${src?link('Open source','structure',src.id,'code'):''}</section><section><h3>Related tasks</h3>${state.tasks.filter(task=>task.doc===doc.id).map(task=>`<button class="row" data-go="board" data-id="${task.id}">${icon('board')}${esc(task.id+' · '+task.title)}</button>`).join('')||'<p>No related tasks in this example.</p>'}</section><section><h3>Verification</h3><p>Inspect the bound source before recording a review.</p>${button('Review source change','data-change="'+esc(doc.source)+'"','diff','small')}${button('Record sample review','data-action="verify"','check','small quiet')}</section>`;
+  const original=`<p class="lead">${esc(doc.summary)}</p>${doc.sections.map(([title,body],index)=>`<h2 class="section-link" id="section-${index}">${esc(title)}</h2><p>${esc(body)}</p>${tracked&&index===0?`<ul class="checklist">${['Check the remote identity and selected scope','Inspect local contributors and references','Read the current owned section'].map((text,i)=>`<li><label><input data-check="${i}" type="checkbox" ${(state.checks[i]??i===0)?'checked':''}>${esc(text)}</label></li>`).join('')}</ul>`:''}${tracked&&index===1?`<div class="actions">${button('Inspect shared issue','data-go="trackers" data-id="shared"','link')}</div>`:''}`).join('')}`;
+  const visual=state.drafts[doc.id]===undefined?original:markdownPreview(state.drafts[doc.id]);
+  const body=state.readerMode==='edit'?`<label class="sr" for="document-edit">Markdown draft</label><textarea class="input doc-editor" id="document-edit">${esc(state.editText)}</textarea><div class="actions">${button('Save draft','data-action="save-doc"','check','action')}${button('Cancel','data-mode="visual"')}</div>`:state.readerMode==='markdown'?`<pre class="source">${esc(markdownOf(doc))}</pre>`:visual;
+  return heading(doc.title,doc.file,contextButton('doc',doc.id)+button('Edit','data-mode="edit"','code')+button('Details',`data-action="panel" aria-pressed="${state.panel}"`,'panel'))
+    +strip('Document',chip(doc.type)+chip(docStatus(doc),statusTone[docStatus(doc)])+(src?link(src.file,'structure',src.id,'code'):`<code>${esc(doc.source)}</code>`))
+    +(tracked?strip('Linked records',link('T4 · Tracker recovery','board','T4','board')+link('Issue #42','trackers','shared')+link('Graph','graph','issue','graph')):'')
+    +`<div class="strip note-connections" aria-label="Note connections">${noteConnections(doc)}</div>`
+    +(state.readerMode==='visual'&&state.drafts[doc.id]===undefined?strip('On this page',doc.sections.map(([title],index)=>`<button class="btn small quiet" data-section="${index}">${esc(title)}</button>`).join('')):'')
+    +`<div class="content-grid ${state.panel?'with-panel':''}"><div class="scroll"><article class="article">${body}</article></div>${state.panel?panel('Document details',docDetails):''}</div>`
+    +footer(button('Visual',`data-mode="visual" aria-pressed="${state.readerMode==='visual'}"`,'',state.readerMode==='visual'?'active':'quiet')+button('Markdown',`data-mode="markdown" aria-pressed="${state.readerMode==='markdown'}"`,'',state.readerMode==='markdown'?'active':'quiet')+button('Download','data-action="download-md"','download','quiet foot-secondary'),state.drafts[doc.id]===undefined?'Workspace example':'Draft saved to this prototype');
+}
+
+function taskCard(task){
+  return `<button class="task-card" data-go="board" data-id="${task.id}" ${state.panel&&state.task===task.id?'aria-current="true"':''}>
+    <small>${esc(task.id)}</small><strong>${esc(task.title)}</strong><span class="chips">${chip(task.tag)}${task.issue?chip('Issue #42','info'):''}</span></button>`;
+}
+function taskDetails(task){
+  const doc=getDoc(task.doc);
+  const timing=state.timer?.id===task.id;
+  return `<section><span class="task-id">${esc(task.id)}</span><h2>${esc(task.title)}</h2><p>${esc(task.summary)}</p>
+    <label>Status<select id="task-status">${lanes.map(lane=>`<option ${task.status===lane?'selected':''}>${esc(lane)}</option>`).join('')}</select></label>
+    ${button('Edit task','data-action="edit-task"','code','small')}
+    ${button(timing?'Stop sample timer':'Start sample timer','data-action="timer"','timer','small quiet')}
+    ${timing?`<p class="screen-note">Started ${esc(new Date(state.timer.started).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}</p>`:''}</section>
+    <section><h3>Related knowledge</h3><div class="actions">${link(doc.title,'reader',doc.id,'book')}${contextButton('task',task.id,'small')}</div></section>
+    ${task.issue?`<section><h3>External bindings</h3><p>Contribution to GitHub issue #42</p>${link('Inspect shared issue','trackers','shared')}${link('Open graph','graph','issue','graph')}</section>`:''}`;
+}
+function board(){
+  const visible=state.tasks.filter(task=>state.status==='All statuses'||task.status===state.status);
+  const task=getTask(state.task);
+  const listing=state.boardMode==='board'?`<div class="lane-tabs segment" aria-label="Task lane">${(state.status==='All statuses'?lanes:[state.status]).map(lane=>`<button data-lane="${lane}" aria-pressed="${state.phoneLane===lane}">${esc(lane)}</button>`).join('')}</div>
+    <div class="board">${(state.status==='All statuses'?lanes:[state.status]).map(lane=>{
+    const items=visible.filter(task=>task.status===lane);
+    return `<section class="lane ${state.phoneLane===lane?'mobile-active':''}"><header class="lane-head"><h2>${esc(lane)}</h2><span class="count">${items.length}</span></header>${items.map(taskCard).join('')||'<p class="lane-empty">No tasks</p>'}</section>`;
+  }).join('')}</div>`:`<div class="operation-list task-list">${visible.map(item=>`<div class="operation"><button class="list-button" data-go="board" data-id="${item.id}"><span><strong>${esc(item.title)}</strong><code>${esc(item.id+' · '+item.tag)}</code></span>${chip(item.status,statusTone[item.status])}</button></div>`).join('')||'<p class="empty">No matching tasks.</p>'}</div>`;
+  const filters=`${button('Board','data-board-mode="board"','board',state.boardMode==='board'?'active small':'small')}${button('List','data-board-mode="list"','list',state.boardMode==='list'?'active small':'small')}
+    <select id="board-filter" aria-label="Filter task status">${['All statuses',...lanes].map(lane=>`<option ${state.status===lane?'selected':''}>${esc(lane)}</option>`).join('')}</select>`;
+  return heading('Task board','Tasks',button('New task','data-action="new-task"','plus','action'))+strip('View',filters)+`<div class="content-grid task-grid ${state.panel&&task?'with-panel':''}"><div class="scroll wide">${listing}</div>${state.panel&&task?panel('Task details',taskDetails(task)):''}</div>`+footer(chip(visible.length+' tasks'),state.timer?'Sample timer running':'Example OKF Tasks');
+}
+
+function resultsFor(query){
+  const words=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const candidates=[
+    ...documents.map(doc=>({id:doc.id,view:'reader',glyph:'file',title:doc.title,meta:doc.file,description:doc.summary,extra:doc.sections.flat().join(' '),status:docStatus(doc)})),
+    ...sources.map(src=>({id:src.id,view:'structure',glyph:'code',title:src.title,meta:src.file,description:src.summary,extra:src.symbol,status:'Source'})),
+    ...state.tasks.map(task=>({id:task.id,view:'board',glyph:'board',title:task.title,meta:`${task.id} · ${task.tag}`,description:task.summary,status:task.status})),
+    ...Object.entries(views).map(([view,[title,glyph]])=>({id:'',view,glyph,title,meta:'Workspace view',description:'',status:''}))
+  ];
+  return candidates.map(item=>{
+    const title=item.title.toLowerCase();
+    const evidence=`${item.meta} ${item.description} ${item.extra??''}`.toLowerCase();
+    return {...item,score:words.reduce((score,word)=>score+(title.includes(word)?3:0)+(evidence.includes(word)?1:0),0)};
+  }).filter(item=>!words.length||item.score>0).sort((a,b)=>b.score-a.score);
+}
+function resultRows(items){
+  return items.map(item=>`<div class="operation"><button class="list-button" data-go="${item.view}" data-id="${item.id}">${icon(item.glyph)}<span style="flex:1;min-width:0"><strong>${esc(item.title)}</strong><code>${esc(item.meta)}</code>${item.description?`<p>${esc(item.description)}</p>`:''}</span>${item.status?chip(item.status,statusTone[item.status]):icon('right')}</button></div>`).join('')||'<p class="empty">No matching records. Try a task ID, file name or shorter query.</p>';
+}
+function search(){
+  return heading('Context search','Repository')+strip('Scope',`<select id="search-scope" aria-label="Search scope"><option value="all">Entire sample repository</option><option value="reader">Knowledge</option><option value="structure">Source only</option><option value="board">Tasks</option></select>`)
+    +`<div class="scroll wide"><label class="searchbox">${icon('search')}<input id="context-query" type="search" value="${esc(state.search)}" aria-label="Search repository" placeholder="Search tasks, runbooks and code"></label><p class="result-query" id="search-count" role="status"></p><div class="operation-list" id="search-results"></div></div>`+footer('', 'Example search index');
+}
+function updateSearch(){
+  const scope=$('#search-scope').value;
+  const results=resultsFor(state.search).filter(item=>item.id&&(scope==='all'||item.view===scope));
+  $('#search-count').textContent=`${results.length} ${results.length===1?'result':'results'}`;
+  $('#search-results').innerHTML=resultRows(results);
+}
+function structure(){
+  const source=getSource(state.source);
+  return heading('Code structure',source.file,contextButton('source',source.id)+button('Related knowledge',`data-go="reader" data-id="${source.doc}"`,'book'))
+    +strip('Source',`<select id="source-select" aria-label="Select source file">${sources.map(src=>`<option value="${src.id}" ${src.id===source.id?'selected':''}>${esc(src.file)}</option>`).join('')}</select>${chip(source.symbol,'info')}`)
+    +`<div class="scroll wide"><h2>Active runtime route</h2><p class="muted">${esc(source.summary)}</p><div class="operation-list">${source.hops.map((hop,index)=>`<div class="operation"><div><h3>${esc(hop)}</h3><p>${index===source.hops.length-1?'Implementation':index===0?'Declared entry':'Dispatch evidence'}</p></div>${icon(index===source.hops.length-1?'code':'right')}</div>`).join('')}</div><h2 style="margin-top:17px">Source preview</h2><pre class="source">${esc(source.code)}</pre></div>`+footer(chip(source.op),'Example structural evidence');
+}
+const nodes=[
+  {id:'issue',title:'Issue #42',kind:'GitHub issue',x:51,y:48,view:'trackers',target:'shared'},
+  {id:'recovery',title:'Tracker recovery',kind:'Task T4',x:23,y:31,view:'board',target:'T4'},
+  {id:'migrate',title:'Migration rehearsal',kind:'Task T5',x:78,y:30,view:'board',target:'T5'},
+  {id:'runbook',title:'Reconciliation',kind:'Runbook',x:27,y:70,view:'reader',target:'runbook'},
+  {id:'source',title:'trackers.ts',kind:'Source',x:72,y:73,view:'structure',target:'trackers'},
+  {id:'plan',title:'Tasks cutover',kind:'Plan',x:80,y:54,view:'reader',target:'migration'}
+];
+const noteEdges=noteLinks.flatMap(([from,to])=>{
+  const source=nodes.find(node=>node.view==='reader'&&node.target===from);
+  const target=nodes.find(node=>node.view==='reader'&&node.target===to);
+  return source&&target?[[source.id,target.id,'references']]:[];
+});
+const edges=[['recovery','issue','contributes to'],['migrate','issue','contributes to'],['recovery','runbook','uses'],['runbook','source','bound to'],['migrate','plan','uses'],...noteEdges];
+function graphConnections(node){
+  return [['Incoming',1,0],['Outgoing',0,1]].map(([label,selected,other])=>{
+    const related=edges.filter(edge=>edge[selected]===node.id).map(edge=>{
+      const target=nodes.find(item=>item.id===edge[other]);
+      return `<button class="row" data-node="${target.id}">${icon('link')}<span>${esc(target.title)}<br><small>${esc(edge[2])}</small></span></button>`;
+    });
+    return `<section><h3>${label}</h3>${related.join('')||'<p class="muted">None</p>'}</section>`;
+  }).join('');
+}
+function graph(){
+  const node=nodes.find(node=>node.id===state.node)??nodes[0];
+  const details=`<section><h2>${esc(node.title)}</h2><p>${esc(node.kind)}</p>${link('Open record',node.view,node.target)}</section>${graphConnections(node)}${node.view==='reader'?`<section><h3>Note connections</h3>${noteConnections(getDoc(node.target))}</section>`:''}`;
+  return heading('Graph','Repository',button('Details',`data-action="panel" aria-pressed="${state.panel}"`,'panel'))
+    +`<div class="content-grid ${state.panel?'with-panel':''}"><div class="scroll graph-wrap"><div class="graph-controls"><span>${nodes.length} records · ${edges.length} links</span>${button('−','data-zoom="out" aria-label="Zoom out"','', 'icon')}${button('+','data-zoom="in" aria-label="Zoom in"','', 'icon')}${button('Fit','data-zoom="fit"','fit')}</div>
+    <div class="graph-window" id="graph-window" aria-label="Relationship graph"><div class="graph-scene" id="graph-scene">${edges.map(([from,to])=>`<div class="edge ${state.panel&&(from===node.id||to===node.id)?'active':''}" data-edge="${from} ${to}"></div>`).join('')}${nodes.map(item=>`<button class="graph-node" style="left:${item.x}%;top:${item.y}%" data-node="${item.id}" ${state.panel&&item.id===node.id?'aria-current="true"':''}><strong>${esc(item.title)}</strong><small>${esc(item.kind)}</small></button>`).join('')}</div></div>
+    <div class="legend"><span>${icon('link')} Contribution</span><span>${icon('book')} Knowledge and evidence</span></div></div>${state.panel?panel('Record details',details):''}</div>`+footer('', 'Example relationship graph');
+}
+function graphCamera(){
+  const frame=$('#graph-window');
+  if(!frame)return;
+  const scene=$('#graph-scene');
+  scene.style.transform=`translate(${state.panX}px,${state.panY}px) scale(${state.zoom})`;
+  for(const edge of scene.querySelectorAll('.edge')){
+    const [from,to]=edge.dataset.edge.split(' ').map(id=>nodes.find(node=>node.id===id));
+    const x=(to.x-from.x)*frame.clientWidth/100;
+    const y=(to.y-from.y)*frame.clientHeight/100;
+    edge.style.cssText=`left:${from.x}%;top:${from.y}%;width:${Math.hypot(x,y)}px;transform:rotate(${Math.atan2(y,x)}rad)`;
+  }
+}
+function attachGraph(){
+  const frame=$('#graph-window');
+  graphCamera();
+  let drag;
+  frame.addEventListener('pointerdown',event=>{
+    if(event.target.closest('button'))return;
+    drag={x:event.clientX-state.panX,y:event.clientY-state.panY};
+    frame.setPointerCapture(event.pointerId);
+  });
+  frame.addEventListener('pointermove',event=>{
+    if(!drag)return;
+    state.panX=event.clientX-drag.x;
+    state.panY=event.clientY-drag.y;
+    graphCamera();
+  });
+  frame.addEventListener('lostpointercapture',()=>{drag=null;});
+  frame.addEventListener('wheel',event=>{event.preventDefault();zoom(event.deltaY<0?'in':'out');},{passive:false});
+}
+function zoom(direction){
+  if(direction==='fit'){state.zoom=1;state.panX=0;state.panY=0;}
+  else state.zoom=Math.max(.55,Math.min(2.2,state.zoom*(direction==='in'?1.16:1/1.16)));
+  graphCamera();
+}
+
+function changes(){
+  const affected=documents.filter(doc=>doc.source===state.changed);
+  const paths=[...new Set([...documents.map(doc=>doc.source),'src/visualisation-ui.ts'])];
+  return heading('Changes & impact','Repository',contextButton('change',state.changed))
+    +strip('Compare',chip('main → working tree','info')+`<select id="change-file" aria-label="Changed file">${paths.map(file=>`<option ${file===state.changed?'selected':''}>${esc(file)}</option>`).join('')}</select>`)
+    +`<div class="scroll wide"><h2>Affected knowledge</h2><p class="muted">Source bindings for <code>${esc(state.changed)}</code></p><div class="operation-list">${affected.map(doc=>`<div class="operation"><div><h3>${esc(doc.title)}</h3><code>${esc(doc.file)}</code></div><div class="actions">${chip(docStatus(doc),statusTone[docStatus(doc)])}${button('Review',`data-go="reader" data-id="${doc.id}"`,'arrow','small')}</div></div>`).join('')||'<p class="empty">No explicit binding for this path in the sample.</p>'}</div></div>`+footer('', 'Example source bindings');
+}
+function operationPreview(view,id){
+  const item=operations[view].rows.find(row=>row[0]===id);
+  if(!item)return '';
+  const [,label,description,command]=item;
+  let content=`<p>${esc(description)}</p>`;
+  if(view==='trackers'&&['shared','sync'].includes(id))content+=`<dl class="properties"><dt>Remote identity</dt><dd>GitHub · issue #42</dd><dt>Relationship</dt><dd>Contribution</dd><dt>Scope</dt><dd>example/rke</dd><dt>Last outcome</dt><dd>${chip('Pending read-back','warn')}</dd></dl><div class="actions">${link('T4 · Recovery','board','T4','board')}${link('T5 · Migration','board','T5','board')}${link('Reconciliation procedure','reader','runbook','book')}${link('Graph','graph','issue','graph')}</div>`;
+  if(view==='workflow'&&id==='gates')content+=`<p>${chip('Task reconciliation pending','warn')} ${chip('Source review pending','warn')}</p>`;
+  if(view==='qualification')content+=`<p>${chip('Evidence pending','warn')} ${link('Qualification contract','reader','release','book')}</p>`;
+  if(view==='workspace'&&id==='migration')content+=`<p>${chip('Preview only','info')} ${link('Migration plan','reader','migration','book')} ${link('Migration task','board','T5','board')}</p>`;
+  if(view==='agents'&&id==='prepare')content+=`<p>${link('Selected task','board','T4','board')} ${link('Governing runbook','reader','runbook','book')} ${link('Active implementation','structure','trackers','code')}</p>`;
+  if(view==='host'&&id==='claude')content+='<p>Sample coverage includes session-start, prompt and first-edit navigation, plus repeat-install ownership review.</p>';
+  const context= view==='agents'&&id==='prepare'?['task','T4']:view==='trackers'&&['shared','sync'].includes(id)?['issue','shared']:null;
+  if(context)content+=`<div class="actions">${contextButton(...context,'small')}</div>`;
+  else if(command)content+=`<pre class="command">${esc(command)}</pre>${button('Copy command','data-action="copy-command"','copy','small')}`;
+  return `<div class="preview" id="operation-preview"><div class="actions" style="justify-content:space-between"><h2>${esc(label)}</h2>${button('','data-action="clear-preview" aria-label="Close preview"','close','icon quiet')}</div>${content}</div>`;
+}
+function operationPage(view){
+  const {intro,rows}=operations[view];
+  const active=state.operation;
+  const records=rows.map(([id,title,description])=>`<div class="operation"><div><h3>${esc(title)}</h3><p>${esc(description)}</p></div>${view==='export'?button('Download',`data-action="${id==='snapshot'?'download-snapshot':'download-md'}"`,'download','small'):button(view==='qualification'?'View evidence':'Preview',`data-operation="${id}" aria-pressed="${active===id}"`,'arrow','small')}</div>`).join('');
+  const area=workspaceTools.includes(view)?'Workspace':groups[groupFor(view)].label;
+  return heading(titleOf(view),area)+`<div class="scroll wide"><p>${esc(intro)}</p>${active?operationPreview(view,active):''}<div class="operation-list">${records}</div></div>`+footer('',view==='export'?'Self-contained HTML and Markdown':'Sample operation previews');
+}
+function render(){
+  updateProject();
+  renderLibrary();
+  const specific={reader,board,search,structure,graph,changes};
+  $('#main').innerHTML=specific[state.view]?specific[state.view]():operationPage(state.view);
+  if(state.view==='search')updateSearch();
+  if(state.view==='graph')attachGraph();
+  document.title=`${titleOf(state.view)} · RKE`;
+}
+
+function showDialog(title,body,foot=''){
+  const dialog=$('#dialog');
+  dialog.innerHTML=`<div class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2>${button('','data-action="close-dialog" aria-label="Close dialog"','close','icon quiet')}</div><div class="dialog-body">${body}</div>${foot?`<div class="dialog-footer">${foot}</div>`:''}`;
+  if(!dialog.open)dialog.showModal();
+}
+function showContext(scope,id){
+  const task=scope==='task'?getTask(id):scope==='issue'?getTask('T4'):null;
+  const source=scope==='source'?getSource(id):null;
+  const doc=scope==='doc'?getDoc(id):task?getDoc(task.doc):source?getDoc(source.doc):documents.find(item=>item.source===id);
+  const path=scope==='change'?id:source?.file??doc?.source;
+  const activeSource=source??sources.find(item=>item.file===path);
+  const title=scope==='issue'?'Issue #42':task?.title??(scope==='source'||scope==='change'?path:doc?.title)??'Repository';
+  const relatedTasks=scope==='issue'?state.tasks.filter(item=>item.issue):state.tasks.filter(item=>item.id!==task?.id&&item.doc===doc?.id);
+  const summary=scope==='issue'?'Shared contribution group. The latest sync is pending read-back.':task?.summary??source?.summary??doc?.summary;
+  const knowledge=doc?`<div class="actions">${link(doc.title,'reader',doc.id,'book')}${chip(docStatus(doc),statusTone[docStatus(doc)])}</div><p class="muted">${esc(doc.file)}</p>${noteConnections(doc)}`:'<p class="muted">This path has no explicit knowledge binding in the sample workspace.</p>';
+  const sourceEvidence=path?`<p><code>${esc(path)}</code></p><div class="actions">${activeSource?link('Open source route','structure',activeSource.id,'code'):''}${button('View affected knowledge',`data-change="${esc(path)}"`,'diff','small')}</div>`:'<p class="muted">No source route in this example.</p>';
+  const tasks=relatedTasks.length?`<section><h3>${scope==='issue'?'Contributing tasks':'Related tasks'}</h3><div class="actions">${relatedTasks.map(item=>link(`${item.id} · ${item.title}`,'board',item.id,'board')).join('')}</div></section>`:'';
+  const issue=task?.issue&&scope!=='issue'?`<section><h3>Tracker</h3>${link('Issue #42','trackers','shared')}</section>`:'';
+  showDialog(`Context · ${title}`,`<div class="context-panel"><p class="screen-note">Sample workspace evidence</p>${summary?`<p>${esc(summary)}</p>`:''}<section><h3>Knowledge</h3>${knowledge}</section><section><h3>Source evidence</h3>${sourceEvidence}</section>${tasks}${issue}</div>`);
+}
+function showFind(){
+  showDialog('Find in workspace',`<label class="searchbox">${icon('search')}<input id="global-query" type="search" placeholder="Find a view, task, document or symbol" aria-label="Find in workspace"></label><div id="global-results" style="max-height:51dvh;overflow:auto"></div>`);
+  $('#global-query').focus();
+  updateFind('');
+}
+function updateFind(query){$('#global-results').innerHTML=resultRows(resultsFor(query).slice(0,8));}
+function showProjects(){
+  const repos=['rke','okf-tasks'].map(repo=>`<button class="row" data-repo="${repo}" ${state.repo===repo?'aria-current="true"':''}>${icon('folder')}${esc(repo)}${state.repo===repo?'<small class="tail">Current</small>':''}</button>`);
+  const tools=workspaceTools.map(view=>`<button class="row" data-go="${view}" ${state.view===view?'aria-current="true"':''}>${icon(views[view][1])}${titleOf(view)}<span class="tail">${icon('right')}</span></button>`);
+  showDialog('Project menu',`<div class="context-panel"><section><h3>Sample repositories</h3>${repos.join('')}</section><section><h3>Workspace tools</h3>${tools.join('')}</section></div>`);
+}
+function showTask(editing){
+  const task=editing?getTask(state.task):null;
+  showDialog(editing?'Edit sample task':'New sample task',`<form id="task-form" data-editing="${Boolean(task)}"><label>Title<input class="input" name="title" maxlength="100" required value="${esc(task?.title)}"></label><label>Outcome<textarea class="input" name="summary" maxlength="400" required>${esc(task?.summary)}</textarea></label><label>Status<select name="status">${lanes.map(lane=>`<option ${lane===(task?.status??'Proposed')?'selected':''}>${esc(lane)}</option>`).join('')}</select></label><label>Related document<select name="doc">${documents.map(doc=>`<option value="${doc.id}" ${doc.id===task?.doc?'selected':''}>${esc(doc.title)}</option>`).join('')}</select></label></form>`,button('Cancel','data-action="close-dialog"')+button(editing?'Save task':'Create task','type="submit" form="task-form"','check','action'));
+  $('#task-form input').focus();
+}
+function snapshot(){
+  const copy=document.documentElement.cloneNode(true);
+  copy.querySelector('#embedded-state').textContent=JSON.stringify({offline:true,repo:state.repo,tasks:state.tasks,drafts:state.drafts,checks:state.checks,verified:state.verified}).replaceAll('<','\\u003c');
+  copy.querySelector('#main').replaceChildren();
+  const dialog=copy.querySelector('#dialog');
+  dialog.replaceChildren();
+  dialog.removeAttribute('open');
+  copy.querySelector('#app').classList.remove('drawer-open');
+  copy.querySelector('#toast').hidden=true;
+  download('rke-workspace-snapshot.html','<!doctype html>\n'+copy.outerHTML,'text/html');
+  toast('Workspace snapshot downloaded');
+}
+async function copyCommand(){
+  const command=$('#operation-preview .command');
+  if(!command)return;
+  try{await navigator.clipboard.writeText(command.textContent);toast('Command copied');}
+  catch{const range=document.createRange();range.selectNodeContents(command);getSelection().removeAllRanges();getSelection().addRange(range);toast('Command selected');}
+}
+function action(name){
+  switch(name){
+    case 'drawer-close':setDrawer(false);break;
+    case 'project':showProjects();break;
+    case 'find':showFind();break;
+    case 'panel':state.panel=!state.panel;if(location.hash!==currentView())history.replaceState(null,'',currentView());render();break;
+    case 'close-dialog':$('#dialog').close();break;
+    case 'new-task':showTask(false);break;
+    case 'edit-task':showTask(true);break;
+    case 'clear-preview':state.operation='';render();break;
+    case 'copy-command':void copyCommand();break;
+    case 'download-md':{const doc=getDoc(state.doc);download(doc.file.split('/').at(-1),markdownOf(doc),'text/markdown');toast('Markdown downloaded');break;}
+    case 'download-snapshot':snapshot();break;
+    case 'verify':state.verified[state.doc]=true;save('verified');render();toast('Sample review recorded');break;
+    case 'save-doc':state.drafts[state.doc]=$('#document-edit').value;save('drafts');state.readerMode='visual';render();toast('Draft saved to this prototype');break;
+    case 'timer':{
+      if(state.timer?.id===state.task){state.timer=null;toast('Sample timer stopped');}
+      else if(state.timer){toast('Stop the running sample timer first');}
+      else{state.timer={id:state.task,started:Date.now()};toast('Sample timer started');}
+      render();break;
+    }
+  }
+}
+document.addEventListener('click',event=>{
+  const target=event.target.closest('button');
+  if(!target)return;
+  const data=target.dataset;
+  if(data.group){setRoute(groups[data.group].sections[0][1][0]);return;}
+  if(data.context){showContext(data.context,data.id);return;}
+  if(data.change){if($('#dialog').open)$('#dialog').close();state.changed=data.change;setRoute('changes');$('#main').focus({preventScroll:true});return;}
+  if(data.go){if($('#dialog').open)$('#dialog').close();setRoute(data.go,data.id);$('#main').focus({preventScroll:true});return;}
+  if(data.repo){state.repo=data.repo;$('#dialog').close();render();return;}
+  if(data.mode){
+    if(data.mode==='edit'&&state.readerMode!=='edit')state.editText=markdownOf(getDoc(state.doc));
+    state.readerMode=data.mode;render();if(data.mode==='edit')$('#document-edit').focus();return;
+  }
+  if(data.section!==undefined){const section=$('#section-'+data.section);section?.scrollIntoView({block:'start'});section?.setAttribute('tabindex','-1');section?.focus({preventScroll:true});return;}
+  if(data.boardMode){state.boardMode=data.boardMode;render();return;}
+  if(data.lane){state.phoneLane=data.lane;render();return;}
+  if(data.node){setRoute('graph',data.node);return;}
+  if(data.zoom){zoom(data.zoom);return;}
+  if(data.operation!==undefined){
+    if(state.view==='trackers')setRoute('trackers',data.operation);
+    else{state.operation=data.operation;render();}
+    $('#operation-preview')?.scrollIntoView({block:'nearest'});return;
+  }
+  if(data.action)action(data.action);
+});
+document.addEventListener('input',event=>{
+  const {id,value}=event.target;
+  if(id==='filter'){state.filter=value;renderLibrary();}
+  if(id==='global-query')updateFind(value);
+  if(id==='context-query'){state.search=value;updateSearch();}
+  if(id==='document-edit')state.editText=value;
+});
+document.addEventListener('change',event=>{
+  const {id,value,dataset}=event.target;
+  if(id==='sort')renderLibrary();
+  if(id==='search-scope')updateSearch();
+  if(id==='source-select')setRoute('structure',value);
+  if(id==='change-file'){state.changed=value;render();}
+  if(id==='board-filter'){state.status=value;if(value!=='All statuses')state.phoneLane=value;render();}
+  if(id==='task-status'){
+    const task=getTask(state.task);
+    task.status=value;state.phoneLane=value;if(state.status!=='All statuses')state.status=value;save('tasks');render();toast('Sample status updated');
+  }
+  if(dataset.check!==undefined){state.checks[dataset.check]=event.target.checked;save('checks');}
+});
+document.addEventListener('submit',event=>{
+  if(event.target.id!=='task-form')return;
+  event.preventDefault();
+  const form=event.target;
+  const values=Object.fromEntries(new FormData(form));
+  values.title=values.title.trim();
+  values.summary=values.summary.trim();
+  if(!values.title||!values.summary){toast('Enter a title and outcome');return;}
+  const existing=form.dataset.editing==='true'?getTask(state.task):null;
+  const id=existing?.id??`LOCAL-${Date.now().toString(36)}`;
+  if(existing)Object.assign(existing,values);
+  else state.tasks.push({...values,id,tag:'Local draft'});
+  save('tasks');$('#dialog').close();state.status='All statuses';setRoute('board',id);toast(existing?'Sample task saved':'Sample task created');
+});
+document.addEventListener('keydown',event=>{
+  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();showFind();}
+  if(event.key==='Escape'&&!$('#dialog').open){if($('#app').classList.contains('drawer-open'))setDrawer(false);else if(state.panel){state.panel=false;render();}}
+  if(event.key==='Enter'&&event.target.id==='global-query')$('#global-results button')?.click();
+});
+$('#mobile-menu').addEventListener('click',()=>{
+  const open=!$('#app').classList.contains('drawer-open');
+  setDrawer(open);
+  if(open)$('#groups [aria-pressed=true]')?.focus();
+});
+const theme=$('#theme');
+const preference=matchMedia('(prefers-color-scheme: dark)');
+const savedTheme=readLocal('theme','dark');
+theme.value=['dark','light','system'].includes(savedTheme)?savedTheme:'dark';
+function applyTheme(){document.documentElement.dataset.theme=theme.value==='system'?(preference.matches?'dark':'light'):theme.value;}
+theme.addEventListener('change',()=>{writeLocal('theme',theme.value);applyTheme();});
+preference.addEventListener('change',applyTheme);
+applyTheme();
+$('#brand-icon').outerHTML=`<span id="brand-icon">${icon('stack')}</span>`;
+$('#mobile-menu').innerHTML=icon('list');
+$('#filter-icon').innerHTML=icon('search');
+$('#find-button').innerHTML=`${icon('search')}<span class="find-label">Find</span><kbd>Ctrl K</kbd>`;
+$('#find-button').setAttribute('aria-label','Find in workspace');
+window.addEventListener('resize',graphCamera);
+window.addEventListener('hashchange',loadRoute);
+loadRoute();
+</script>
+</body>
+</html>

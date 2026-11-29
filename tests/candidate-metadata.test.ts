@@ -4,7 +4,16 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkCandidateMetadata, checkInitialCandidateMetadata, verifyCandidateHistory, type CandidateOwners, type CandidateStatus, type InitialCandidateStatus } from "../scripts/candidate-metadata.js";
+import { checkCandidateMetadata, checkInitialCandidateMetadata, tasksWorkflowPin, verifyCandidateHistory, type CandidateOwners, type CandidateStatus, type InitialCandidateStatus } from "../scripts/candidate-metadata.js";
+
+test("candidate qualification uses the immutable Tasks checkout and excludes scheduled drift", async () => {
+  const workflow = await readFile(".github/workflows/okf-integration.yml", "utf8");
+  const pin = tasksWorkflowPin(workflow);
+  const declaration = JSON.parse(await readFile("docs/release-completion-status.json", "utf8")) as InitialCandidateStatus;
+  assert.equal(pin, declaration.tasksSourceCommit);
+  assert.throws(() => tasksWorkflowPin(workflow.replace(`ref: ${pin}`, "ref: main")), /immutable/);
+  assert.throws(() => tasksWorkflowPin(workflow.replace("if: github.event_name == 'schedule'", "if: success()")), /scheduled-only/);
+});
 
 test("initial candidate declarations validate composition without borrowing release approval",()=>{
   const {owners}=fixture();

@@ -8,7 +8,7 @@ import YAML from "yaml";
 import { sha256 } from "./io.js";
 import type { ParsedChunk, ParsedFile, ParsedImport, ParsedSymbol } from "./types.js";
 
-export const EXTRACTOR_VERSION = "ts-0.1.0-wts27.16";
+export const EXTRACTOR_VERSION = "ts-0.2.0-wts27.17";
 const EXTENSIONS: Record<string, string> = {
   ".bash": "bash", ".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".cxx": "cpp", ".hh": "cpp", ".hpp": "cpp", ".hxx": "cpp", ".cs": "c_sharp",
   ".css": "css", ".dart": "dart", ".ex": "elixir", ".exs": "elixir", ".go": "go",
@@ -331,6 +331,43 @@ function chunks(content: string, symbols: ParsedSymbol[]): ParsedChunk[] {
   return [...symbolChunks, ...result];
 }
 
+function procedureMetadata(path:string,content:string):ParsedFile["procedure"] {
+  if(!/\.md$/i.test(path)||/(^|\/)(generated|vendor|scratch|temp|temporary)(\/|$)/i.test(path))return;
+  const front=/^---\r?\n([\s\S]*?)\r?\n---/.exec(content);
+  if(!front)return;
+  try{
+    const meta=YAML.parse(front[1]!);
+    if(!meta||meta.type!=="Runbook"&&meta.type!=="Procedure")return;
+    const values=(value:unknown)=>Array.isArray(value)?value.filter((v):v is string=>typeof v==="string"&&v.length>0&&v.length<=240).slice(0,32):[];
+    const resources=Array.isArray(meta.sources)?meta.sources.map((source:unknown)=>source&&typeof source==="object"&&"resource" in source?source.resource:source):[];
+    const bounded=(value:unknown)=>typeof value==="string"&&value.length<=240?value:null;
+    return {operations:values(meta.operations),aliases:values(meta.aliases),sources:values(resources),role:meta.type,
+      version:bounded(meta.applies_to_version),supersededBy:bounded(meta.superseded_by),
+      updated:typeof meta.updated==="string"?meta.updated:null,created:typeof meta.created==="string"?meta.created:null,
+      superseded:meta.status==="superseded"||meta.status==="archived"||Boolean(bounded(meta.superseded_by))};
+  }catch{return;}
+}
+
+function procedureChunks(content:string):ParsedChunk[] {
+  const lines=content.split(/\r?\n/);
+  const frontmatter=lines.findIndex((line,index)=>index>0&&line==="---");
+  const sections:{line:number;heading:string}[]=[];
+  let fence:string|undefined;
+  for(let index=frontmatter+1;index<lines.length&&sections.length<128;index++){
+    const line=lines[index]!;
+    const marker=/^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if(marker){if(!fence)fence=marker;else if(marker[0]===fence[0]&&marker.length>=fence.length)fence=undefined;continue;}
+    if(fence)continue;
+    const heading=/^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$/.exec(line)?.[1];
+    if(heading)sections.push({line:index,heading});
+  }
+  if(!sections.length)return chunks(content,[]);
+  return sections.map(({line,heading},index)=>{
+    const end=Math.min(sections[index+1]?.line??lines.length,line+100);
+    return {symbol:null,heading,startLine:line+1,endLine:end,startColumn:0,endColumn:lines[end-1]?.length??0,body:lines.slice(line,end).join("\n")};
+  });
+}
+
 function knowledgeMetadata(path:string,content:string):{knowledgeType?:string;knowledgeLinks?:string[];knowledgeMetadata?:Record<string,unknown>}{
   if(extname(path).toLowerCase()!==".md"||/(?:^|\/)(?:generated|vendor|runbooks|scratch|temp|temporary)(?:\/|$)/i.test(path)||/(?:^|\/)(?:index|log)\.md$/i.test(path))return{};
   const lines=content.split(/\r?\n/),end=lines.findIndex((line,index)=>index>0&&line.trim()==="---");if(lines[0]?.trim()!=="---"||end<0)return{};
@@ -374,9 +411,12 @@ export class SourceParser {
   async parse(path: string, content: string): Promise<ParsedFile> {
     const extension = extname(path).toLowerCase();
     const languageName = grammarForPath(path);
-    if (!languageName) return { path, contentHash: sha256(content), language: TEXT_EXTENSIONS.has(extension) ? "text" : "unknown",
-      parserId: "text", grammarVersion: "none", extractorVersion: EXTRACTOR_VERSION, symbols: [], imports: [], edges: [], chunks: chunks(content, []), diagnostics: [],
-      status: TEXT_EXTENSIONS.has(extension) ? "parsed" : "unsupported",...knowledgeMetadata(path,content) };
+    if (!languageName) {
+      const procedure=procedureMetadata(path,content);
+      return { path, contentHash: sha256(content), language: TEXT_EXTENSIONS.has(extension) ? "text" : "unknown",
+        parserId: "text", grammarVersion: "none", extractorVersion: EXTRACTOR_VERSION, symbols: [], imports: [], edges: [], chunks: procedure?procedureChunks(content):chunks(content, []), diagnostics: [],
+        status: TEXT_EXTENSIONS.has(extension) ? "parsed" : "unsupported",...knowledgeMetadata(path,content),procedure };
+    }
     try {
       const language = await this.language(languageName);
       this.parser.setLanguage(language);

@@ -1,4 +1,12 @@
+import { historicalContext } from "./historical-context.js";
+import { contextGuide } from "./context-guidance.js";
 import { git } from "./io.js";
+import { bindTaskAgentOperation, taskAgentJob } from "./task-agent-boundary.js";
+import { TASK_OPERATIONS } from "./tasks/operations.js";
+import { withProjectLocation, projectLocation } from "./okf-projects.js";
+import { EXTENSION_OPERATIONS } from "./task-extension-operations.js";
+import { serviceCommand } from "./background-service.js";
+import { startVisualisation, exportVisualisation } from "./visualisation.js";
 import { loadManagedWorkspace, withManagedWorkspace, manageWorkspace, ignoreLocalState, authorizedMember, authorizeWorkspaceOwner } from "./managed-workspaces.js";
 import { routeWorkspaceOperation, workspaceSupport } from "./workspace-dispatch.js";
 
@@ -30,6 +38,7 @@ import * as workflow from "./workflow.js";
 const string = { type: "string", minLength: 1 } as const;
 const strings = { type: "array", items: string, minItems: 1 } as const;
 const optionalStrings = { type: "array", items: string } as const;
+const projectView={private:{type:"boolean"},persistent:{type:"boolean"},bundle:string,knowledgeBundle:string,viewRoot:string,name:string,exclude:optionalStrings,excludeFrom:string};
 function schema(properties:Record<string,unknown>,required:string[]=[]):JsonObject{return{type:"object",properties,required,additionalProperties:false} as JsonObject;}
 function value<T>(args:Record<string,unknown>,name:string,fallback?:T):T{const result=args[name]??fallback;if(result===undefined)throw new RkeError("invalid_operation_arguments",`Argument '${name}' is required.`);return result as T;}
 function stringsValue(args:Record<string,unknown>,name:string):string[]{return value<string[]>(args,name,[]);}
@@ -51,6 +60,8 @@ async function readerProjection(root:string,args:Record<string,unknown>){
   return engine(root,e=>projectReader(root,{...request,bundle:args.bundle as string|undefined},e));
 }
 const definitions:Array<[string,JsonObject,boolean,boolean,Handler]> = [
+  ["repo_visualisation_export",schema({...projectView,output:string,html:string,markdown:string,mermaid:string,check:{type:"boolean"},expectedDigest:string,expectedMermaidDigest:string}),false,false,async(root,args)=>{const result=await withProjectLocation(root,args,()=>exportVisualisation(root,args));return ok(result,result.valid===false?3:0);}],
+  ["repo_visualisation_serve",schema(projectView),false,false,async(root,args,context)=>{if(Object.keys(args).length===0){const existing=await serviceCommand(root,"status",{},context);if(existing.state==="running")return ok({result:"visualisation-reused",url:existing.url,background:true});}const session=await startVisualisation(root,args,context??{},(name,request)=>invokeOperation(root,name,request,{...context,taskActor:"human"}),async(selection,comparison)=>readerProjection(root,{bundle:projectLocation(root,args).project?.knowledgeBundle??args.knowledgeBundle??"docs/knowledge",selection,...comparison?{comparison}:{}}));return ok({result:"visualisation-started",url:session.url,storage:"selected local project",sync:"ordinary local Git",idleTimeoutMs:args.persistent?null:1800000});}],
   ["repo_state_ignore",schema({}),false,true,r=>ignoreLocalState(r)],
   ["workspace_create",schema({name:string,directory:string,members:{type:"array",items:{type:"object",properties:{alias:string,path:string,scopes:optionalStrings},required:["alias","path"],additionalProperties:false},minItems:2,maxItems:8}},["name","members"]),false,false,(r,a,c)=>manageWorkspace(r,"create",a,c??{})],
   ["workspace_list",schema({}),true,true,(r,a,c)=>manageWorkspace(r,"list",a,c??{})],
@@ -101,7 +112,8 @@ const definitions:Array<[string,JsonObject,boolean,boolean,Handler]> = [
   ["repo_coordination_cleanup",schema({lane:string,branch:string,reviewHead:string,remote:string,destinationBranch:string},["lane","branch","reviewHead","remote","destinationBranch"]),false,false,(r,a)=>cleanupCoordination(r,{lane:value(a,"lane"),branch:value(a,"branch"),reviewHead:value(a,"reviewHead"),remote:value(a,"remote"),destinationBranch:value(a,"destinationBranch")})],
   ["repo_tracker_preview",schema({packages:string,tracker:string,scope:string},["packages","tracker","scope"]),true,true,(r,a)=>trackerPreview(r,value(a,"packages"),value(a,"tracker"),value(a,"scope"))],
   ["repo_publication_scan",schema({}),true,true,(r)=>surfaces.publicationScan(r)],
-  ["repo_find_context",schema({query:string,limit:{type:"integer",minimum:1,maximum:200,default:8},scope:string,sourceOnly:{type:"boolean",default:false},includeExplanations:{type:"boolean",default:false}},["query"]),true,true,async(r,a)=>ok({result:"context-found",query:value(a,"query"),matches:await engine(r,e=>e.search(value(a,"query"),value(a,"limit",8),a.scope?[String(a.scope)]:[],value(a,"sourceOnly",false),value(a,"includeExplanations",false)))})],
+  ["repo_context_guide",schema({query:string,changedPath:string},["query"]),true,true,async(r,a)=>ok(await contextGuide(r,value(a,"query"),a.changedPath as string|undefined))],
+  ["repo_find_context",schema({query:string,asOf:string,limit:{type:"integer",minimum:1,maximum:200,default:8},scope:string,sourceOnly:{type:"boolean",default:false},includeExplanations:{type:"boolean",default:false}},["query"]),true,true,async(r,a)=>a.asOf?ok(historicalContext(r,value(a,"query"),String(a.asOf),value(a,"limit",8),a.scope as string|undefined,value(a,"sourceOnly",false))):ok({result:"context-found",query:value(a,"query"),matches:await engine(r,e=>e.search(value(a,"query"),value(a,"limit",8),a.scope?[String(a.scope)]:[],value(a,"sourceOnly",false),value(a,"includeExplanations",false)))})],
   ["repo_context_check",schema({manifest:string}),true,true,async(r,a)=>{const freshness=await engine(r,e=>e.ensureFresh(true));const knowledge=await surfaces.contextCheck(r,a.manifest);return ok({result:"context-checked",freshness,knowledge:knowledge.payload},knowledge.exitCode);} ],
   ["repo_knowledge_impact",schema({changedPaths:strings,manifest:string},["changedPaths"]),true,true,(r,a)=>surfaces.knowledgeImpact(r,stringsValue(a,"changedPaths"),a.manifest)],
   ["repo_knowledge_verify",schema({knowledge:string,evidence:string,manifest:string},["knowledge","evidence"]),false,true,(r,a)=>surfaces.verifyKnowledge(r,value(a,"knowledge"),value(a,"evidence"),a.manifest)],
@@ -111,7 +123,7 @@ const definitions:Array<[string,JsonObject,boolean,boolean,Handler]> = [
   ["repo_documentation_bootstrap",schema({bundle:string,manifest:string}),true,true,(r,a)=>surfaces.documentationBootstrap(r,value(a,"bundle","docs/knowledge"),a.manifest)],
   ["repo_documentation_assess",schema({base:string,manifest:string},["base"]),true,true,(r,a)=>surfaces.documentationAssess(r,value(a,"base"),a.manifest)],
   ["repo_documentation_disposition",schema({base:string,reviewedPaths:strings,reviewedDocuments:optionalStrings,evidence:string},["base","reviewedPaths","evidence"]),false,false,(r,a)=>surfaces.documentationDisposition(r,value(a,"base"),stringsValue(a,"reviewedPaths"),value(a,"evidence"),value(a,"reviewedDocuments",[]))],
-  ["repo_documentation_apply",schema({base:string,bundle:string,knowledgePaths:strings,reviewedDocuments:optionalStrings,evidence:string,readerQueries:strings,manifest:string},["base","bundle","knowledgePaths","evidence","readerQueries"]),false,false,(r,a)=>surfaces.documentationApply(r,a)],
+  ["repo_documentation_apply",schema({base:string,bundle:string,knowledgePaths:strings,reviewedDocuments:optionalStrings,evidence:string,readerQueries:strings,scopes:optionalStrings,manifest:string},["base","bundle","knowledgePaths","evidence","readerQueries"]),false,false,(r,a)=>surfaces.documentationApply(r,a)],
   ["repo_file_api",schema({path:string},["path"]),true,true,async(r,a)=>ok({result:"file-api",...await engine(r,e=>e.fileApi(value(a,"path")))})],
   ["repo_resolve_language_server",schema({path:string,serverProfile:string},["path","serverProfile"]),false,true,async(r,a)=>ok(await engine(r,e=>e.resolveSemantic(value(a,"path"),value(a,"serverProfile"))))],
   ["repo_prepare_code_review",schema({path:string},["path"]),true,true,prepareReview],
@@ -161,8 +173,8 @@ const DESCRIPTIONS:Record<string,string>={
   workflow_gate_add:"Register concrete unresolved obligations in the active workflow. Gates require evidence from their owning truth surface.",
   workflow_gate_resolve:"Record concise owning-surface evidence for one outstanding gate. A receipt does not replace tests, task records or source review.",
   workflow_journey_enter:"Persist an understand, design or close transition when workflow state is active. Preserves existing gates.",
-  workflow_task_configure:"Set none, lightweight or full task tracking and a repository-local task reference. Durable modes delegate truth to OKF Tasks.",
-  workflow_task_check:"Run the authoritative OKF Tasks strict validator for the configured bundle. None mode is a deterministic no-op.",
+  workflow_task_configure:"Set none, lightweight or full task tracking and a repository-local task reference. Durable modes reference OKF execution truth managed by the native task module.",
+  workflow_task_check:"Run native OKF Tasks strict validation for the configured bundle. None mode is a deterministic no-op.",
   workflow_capability_enable:"Enable a justified optional workflow capability and its evidence gates. Availability alone grants no external authority.",
   workflow_closure_assess:"Inspect independent closure lanes against an explicit Git base. Reports current blockers without closing state.",
   repo_host_recipe:"Preview repository-specific host integration steps and hook commands. Read-only; output is not installation authority.",
@@ -181,6 +193,7 @@ const DESCRIPTIONS:Record<string,string>={
   repo_coordination_cleanup:"Clean up an explicitly selected coordination lane after rechecking its branch and review head. Requires separate authorization.",
   repo_tracker_preview:"Render accepted task packages into a tracker-neutral preview. Preserves hierarchy and acceptance without publishing.",
   repo_publication_scan:"Scan package and repository surfaces for release hygiene findings. A clean scan is only one readiness input.",
+  repo_context_guide:"Find applicable procedures, package entry points and source-bound document review evidence for a task or changed path.",
   repo_find_context:"Find ranked source and knowledge passages, with current inferred explanations only on explicit includeExplanations. Source-only always excludes derived prose. Ranking does not establish correctness or knowledge freshness.",
   repo_context_check:"Verify the source index against repository content and report separate canonical knowledge freshness. Use before relying on cached retrieval.",
   repo_file_api:"Inspect extracted definitions and imports for one file. Returns parser evidence and any digest-bound agent review with provenance; dynamic behavior remains unverified.",
@@ -202,13 +215,15 @@ const DESCRIPTIONS:Record<string,string>={
   repo_structure_benchmark:"Run a repository-local structural corpus against file API, trace and impact. Reports expected-string evidence only.",
 };
 function description(name:string):string{
+  if(name==="repo_visualisation_export")return "Export standalone read-only task Board/Graph/Reader HTML and paired Mermaid with explicit output digests and bounded reader coverage.";
+  if(name==="repo_visualisation_serve")return "Open the integrated repository-local task board and knowledge reader. Authenticated fixed-root UI mutations use shared CLI/MCP task operations; no external sync or private storage.";
   if(name==="repo_state_ignore")return "Add repository-local runtime state ignore entries, preserving existing rules and tracked files.";
   if(["workspace_create","workspace_list","workspace_inspect","workspace_resolve","workspace_update","workspace_retire"].includes(name))return "Manage named user-area multi-repository workspaces. Membership never grants caller filesystem authority.";
   const result=DESCRIPTIONS[name];
   if(!result)throw new Error(`Missing MCP discovery description for ${name}`);
   return result;
 }
-export const OPERATIONS:OperationDefinition[]=definitions.map(([name,inputSchema,readOnly,idempotent,handler])=>({name,title:name.replaceAll("_"," "),description:description(name)+` Managed workspace support: ${workspaceSupport(name)}.`,inputSchema,readOnly,idempotent,handler}));
+export const OPERATIONS:OperationDefinition[]=[...definitions.map(([name,inputSchema,readOnly,idempotent,handler])=>({name,title:name.replaceAll("_"," "),description:description(name)+` Managed workspace support: ${workspaceSupport(name)}.`,inputSchema,readOnly,idempotent,handler})),...TASK_OPERATIONS,...EXTENSION_OPERATIONS];
 export const OPERATION_BY_NAME=new Map(OPERATIONS.map(operation=>[operation.name,operation]));
 
 function validate(value:unknown,schemaValue:Record<string,unknown>,path="arguments"):void{
@@ -224,6 +239,8 @@ function validate(value:unknown,schemaValue:Record<string,unknown>,path="argumen
     for(const [key,item] of Object.entries(object))if(Object.hasOwn(properties,key))validate(item,properties[key]!,`${path}.${key}`);
   }else if(schemaValue.type==="string"){
     if(typeof value!=="string"||!value.trim())throw new RkeError("invalid_operation_arguments",`${path} must be a non-empty string.`);
+  }else if(schemaValue.type==="number"){
+    if(typeof value!=="number"||!Number.isFinite(value)||typeof schemaValue.minimum==="number"&&value<schemaValue.minimum)throw new RkeError("invalid_operation_arguments",`${path} must be a finite number within its bounds.`);
   }else if(schemaValue.type==="integer"){
     if(!Number.isSafeInteger(value))throw new RkeError("invalid_operation_arguments",`${path} must be a safe integer.`);
     if(typeof schemaValue.minimum==="number"&&(value as number)<schemaValue.minimum)throw new RkeError("invalid_operation_arguments",`${path} must be at least ${schemaValue.minimum}.`);
@@ -239,6 +256,7 @@ function validate(value:unknown,schemaValue:Record<string,unknown>,path="argumen
   if(Array.isArray(schemaValue.enum)&&!schemaValue.enum.includes(value))throw new RkeError("invalid_operation_arguments",`${path} must be one of: ${schemaValue.enum.join(", ")}.`);
 }
 export async function invokeOperation(root:string,name:string,args:unknown,context:OperationContext={}):Promise<OperationOutcome>{
+  args=bindTaskAgentOperation(root,name,args);if(taskAgentJob())context={...context,taskActor:"agent"};
   const operation=OPERATION_BY_NAME.get(name);if(!operation)throw new RkeError("unknown_operation",`Unknown operation: ${name}`);
   const registered=!context.workspaceMemberDispatch?loadManagedWorkspace(root):undefined;
   const workspace=registered&&(context.selectedWorkspace===registered.id||git(root,"rev-parse","--is-inside-work-tree").code!==0)?registered:undefined;

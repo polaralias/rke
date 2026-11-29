@@ -172,9 +172,16 @@ test("changing Git configuration scope after installation refuses reconciliation
   assert.equal(await read(root,".engineering-workflow/hosts.json"),ledger);assert.equal(await read(root,".githooks/pre-push"),hook);assert.equal(git(root,"config","--worktree","--get","core.hooksPath").code,1);
 });
 
-test("moved runtime upgrades and removal compare old launchers without executing them",async t=>{
+test("runtime upgrades and removal authenticate old launchers and version attribution",async t=>{
   const runtimeRoot=await fixture(t),packageRoot=fileURLToPath(new URL("../../",import.meta.url));
-  for(const name of ["original","moved"]){const directory=join(runtimeRoot,name);await cp(join(packageRoot,"dist/src"),join(directory,"dist/src"),{recursive:true});await writeFile(join(directory,"package.json"),'{"type":"module"}');await symlink(join(packageRoot,"node_modules"),join(directory,"node_modules"),process.platform==="win32"?"junction":"dir");}
+  const currentPackage=JSON.parse(await readFile(join(packageRoot,"package.json"),"utf8"));
+  for(const name of ["original","moved"]){
+    const directory=join(runtimeRoot,name);
+    await cp(join(packageRoot,"dist/src"),join(directory,"dist/src"),{recursive:true});
+    const manifest=name==="original"?{...currentPackage,version:"0.1.0"}:currentPackage;
+    await writeFile(join(directory,"package.json"),JSON.stringify(manifest));
+    await symlink(join(packageRoot,"node_modules"),join(directory,"node_modules"),process.platform==="win32"?"junction":"dir");
+  }
   const run=(name:string,root:string,action:string)=>spawnSync(process.execPath,[join(runtimeRoot,name,"dist/src/cli.js"),"host",action,"--host","claude","--root",root,...action==="install"?["--base","HEAD","--post-edit","--context-hooks"]:[]],{encoding:"utf8",windowsHide:true});
   for(const legacy of [false,true]){
     const root=await fixture(t,{"CLAUDE.md":"# Owner\n",".mcp.json":'{ "mcpServers": {"other":{"command":"owner"}} }\n'});
