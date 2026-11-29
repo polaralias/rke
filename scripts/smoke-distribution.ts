@@ -120,7 +120,7 @@ assert.equal(configuredServer.status,0,configuredServer.stderr);assert.ok(config
 assert.ok((await readFile(join(hostRoot,".githooks/pre-push"),"utf8")).includes("pre-push.js"));
 const movedRuntime=join(root,"moved-runtime");
 await cp(join(root,"node_modules","@polaralias","rke","dist","src"),join(movedRuntime,"dist","src"),{recursive:true});
-await writeFile(join(movedRuntime,"package.json"),'{"type":"module"}');
+await cp(join(root,"node_modules","@polaralias","rke","package.json"),join(movedRuntime,"package.json"));
 const movedHost=(action:string)=>spawnSync(process.execPath,[join(movedRuntime,"dist","src","cli.js"),"host",action,"--host","cursor","--root",hostRoot],{cwd:root,encoding:"utf8",windowsHide:true});
 const oldConfiguration=movedHost("inspect");assert.equal(oldConfiguration.status,3,oldConfiguration.stderr||oldConfiguration.stdout);
 assert.ok(JSON.parse(oldConfiguration.stdout).resources.some((row:{status:string})=>row.status==="upgrade-available"));

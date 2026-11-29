@@ -144,7 +144,7 @@ Migration previews enumerate paths/digests and sharing impact. Applying requires
 
 ## Rehearse a standalone Tasks cutover
 
-Keep the original repository, its Task bundle and tracker state intact. Work from a disposable copy of the project using the installed RKE candidate and a separate `RKE_USER_HOME`. Open the copy and run `rke task validate --strict --root <copy>`. Preview tracker operations before writes. For a legacy bundle with a generated index, use `rke task build-index --root <copy>` to write current generated metadata. Keep authored indexes under review.
+Keep the original repository, its Task bundle and tracker state intact. Work from a disposable copy of the project using the installed RKE candidate and a separate `RKE_USER_HOME`. Open the copy and run `rke task validate --strict --root <copy>`. Preview tracker operations before writes. For a legacy bundle with a generated index, use `rke task build-index --upgrade-profile --root <copy>` to write current generated metadata. Keep authored indexes under review.
 
 If you also plan to move storage, inspect `project migrate-preview` for collisions, unresolved links, private records and `.tracker-sync/` state. Apply only the reviewed digest in the copy. In Repository, follow a shared issue to its linked tasks and procedure. Download the offline view from the project menu and reopen it. Run the next tracker preview against the migrated copy to check that the existing ownership and reconciliation state survived.
 

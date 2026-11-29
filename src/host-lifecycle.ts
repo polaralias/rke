@@ -73,12 +73,18 @@ function selected(text:string|null,resource:Resource,record?:Owned,root=""):{exi
   if(record?.arrayIndex!==undefined&&value[record.arrayIndex]!==undefined)return{exists:true,value:value[record.arrayIndex],index:record.arrayIndex};
   return{exists:false};
 }
+function withoutHookAttribution(value:string):string{
+  const prefix=`#!/bin/sh\n${HOOK_MARKER}\n`;
+  if(!value.startsWith(prefix))return value;
+  const body=value.slice(prefix.length).replace(/^# Generated structure by RKE \(@polaralias\/rke \d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?\); https:\/\/github\.com\/polaralias\/rke\n/,"");
+  return prefix+body;
+}
 function priorLauncher(root:string,host:string,options:HostOptions,resource:Resource,current:unknown):HostLauncher|undefined{
   let node:unknown,script:unknown;
   if(resource.mode==="json"&&object(current)&&Array.isArray(current.args)){node=current.command;script=current.args[0];}
   if(resource.mode==="array"&&object(current)&&Array.isArray(current.hooks)&&object(current.hooks[0])&&Array.isArray(current.hooks[0].args)){node=current.hooks[0].command;script=current.hooks[0].args[0];}
   if(resource.mode==="file"&&typeof current==="string"){
-    current=current.replace(`# ${GENERATED_BY}\n`,"");
+    current=withoutHookAttribution(current);
     const prefix=`#!/bin/sh\n${HOOK_MARKER}\nexec `,suffix=` --root ${shellQuote(root.replaceAll("\\","/"))} --base ${shellQuote(options.base)}${options.rootIdentity?` --root-identity ${shellQuote(options.rootIdentity)} --git-hook-context`:""}\n`;
     if((current as string).startsWith(prefix)&&(current as string).endsWith(suffix)){
       const words=/^'((?:[^']|'"'"')*)' '((?:[^']|'"'"')*)'$/.exec((current as string).slice(prefix.length,-suffix.length));
@@ -88,7 +94,7 @@ function priorLauncher(root:string,host:string,options:HostOptions,resource:Reso
   if(typeof node!=="string"||typeof script!=="string"||!isAbsolute(node)||!isAbsolute(script)||node.length>4096||script.length>4096||node.includes("\0")||script.includes("\0")||containsSecret(node)||containsSecret(script))return;
   const launcher={node,directory:resource.mode==="json"?dirname(script):dirname(dirname(script))};
   const expected=resources(root,host,options,launcher).find(item=>item.id===resource.id);
-  return expected&&(resource.mode==="file"&&typeof expected.value==="string"?digest(expected.value.replace(`# ${GENERATED_BY}\n`,"")):digest(expected.value))===digest(current)?launcher:undefined;
+  return expected&&(resource.mode==="file"&&typeof expected.value==="string"?digest(withoutHookAttribution(expected.value)):digest(expected.value))===digest(current)?launcher:undefined;
 }
 async function load(root:string):Promise<{ledger:Ledger;raw:string|null}>{
   const raw=await file(root,LEDGER),rootDigest=sha256(root),identity=rootIdentity(root);
@@ -123,7 +129,7 @@ function safeCurrent(root:string,resource:Resource,current:unknown,record:Owned)
   if(record.launcher){const optionsOwner=record.owners[0];if(!optionsOwner)return false;
     if(resource.mode==="json")return digest(current)===digest(mcpEntry(root,resource.pointer[0],record.launcher,record.rootIdentity));
     if(resource.mode==="array")return ownedHook(current,root,resource,record.launcher,record.rootIdentity);
-    if(resource.mode==="file")return current===resource.value||typeof current==="string"&&typeof resource.value==="string"&&current.replace(`# ${GENERATED_BY}\n`,"")===resource.value.replace(`# ${GENERATED_BY}\n`,"");
+    if(resource.mode==="file")return current===resource.value||typeof current==="string"&&typeof resource.value==="string"&&withoutHookAttribution(current)===withoutHookAttribution(resource.value);
   }
   if(resource.mode==="json")return managedMcpEntry(current)&&object(current)&&(current.command==="rke-mcp"||Array.isArray(current.args)&&current.args[2]===root);
   if(resource.mode==="array")return ownedHook(current,root,resource);

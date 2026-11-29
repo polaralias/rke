@@ -46,9 +46,28 @@ try{
  cli("start-time","--task","feature","--actor","packaged","--started","2026-01-01T10:00:00Z");
  cli("stop-time","--task","feature","--finished","2026-01-01T10:15:00Z");
  cli("time-summary","--task","feature");
+ const discovery={system:"github",host:"https://github.com",resource:"issue",scope:{kind:"repository",id:"R_packed",key:"example/repository"},statuses:[{id:"open",name:"Open",category:"open",position:0},{id:"closed",name:"Closed",category:"closed",position:1}],fields:[],capabilities:{}};
+ writeFileSync(join(root,"tracker-discovery.json"),JSON.stringify(discovery));
+ const profile=await call("task_tracker_init",{tracker:"github",system:"github",discoveryFile:"tracker-discovery.json",mode:"bidirectional",authority:"repository",default:true});
+ assert.equal(profile.exitCode,0,JSON.stringify(profile.payload));
+ cli("link-external","--task","feature","--id","I_packed","--key","42","--url","https://github.com/example/repository/issues/42","--relationship","contribution");
+ const verifyLink=()=>{
+  const {external}=cli("tracker","inspect-external","--task","feature","--remote-id","I_packed");
+  assert.equal(external[0]?.relationship,"contribution");
+ };
+ verifyLink();
  await call("task_comment_add",{task:"feature",actor:"human",body:"Installed package discussion"});writeFileSync(join(root,"evidence.txt"),"Installed attachment");const attachment=(await call("task_attachment_add",{task:"feature",actor:"human",source:"evidence.txt"})).payload.attachment as {id:string};
  const preview=await call("okf_project_migrate_preview",{mode:"external"});await call("okf_project_migrate",{mode:"external",expectedDigest:preview.payload.digest});assert.equal(Buffer.from(String((await call("task_attachment_get",{task:"feature",attachment:attachment.id})).payload.base64),"base64").toString(),"Installed attachment");
  await call("task_document_set",{private:true,document:"plan.md",content:"---\ntype: Concept\ntitle: Private packed design\n---\n# Private packed design\n"});const privateDocument=(await call("task_document_get",{private:true,document:"docs/knowledge/plan.md"})).payload.record as {metadata:{visibility:string}};assert.equal(privateDocument.metadata.visibility,"private");
- await call("task_init_bundle",{private:true});await call("task_create",{private:true,slug:"private",title:"Private packed task",description:"Separate collection"});const exported=await call("repo_visualisation_export");assert.ok(!readFileSync(join(root,String(exported.payload.output)),"utf8").includes("Private packed task"));
+ await call("task_init_bundle",{private:true});await call("task_create",{private:true,slug:"private",title:"Private packed task",description:"Separate collection"});const exported=await call("repo_visualisation_export");
+ const offline=readFileSync(join(root,String(exported.payload.output)),"utf8");
+ assert.ok(offline.includes("I_packed"));assert.ok(!offline.includes("Private packed task"));
+ verifyLink();
+ const returnPreview=await call("okf_project_migrate_preview",{mode:"repository"});
+ assert.equal(returnPreview.exitCode,0,JSON.stringify(returnPreview.payload));
+ const returned=await call("okf_project_migrate",{mode:"repository",expectedDigest:returnPreview.payload.digest});
+ assert.equal(returned.exitCode,0,JSON.stringify(returned.payload));
+ assert.ok(existsSync(join(root,"tasks/feature/task.md")));
+ verifyLink();
  console.log(JSON.stringify({result:"packed-task-collaboration-passed",tarball,operations:api.OPERATIONS.length,runtimeIdentityMatched:true,remoteRequired:false,standaloneRuntimeOnPath:false}));
 }finally{await api.releaseRepository(root);}
