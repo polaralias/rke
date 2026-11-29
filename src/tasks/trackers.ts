@@ -1,8 +1,10 @@
-import { readFileSync } from "node:fs";
-import { git, sha256 } from "../io.js";
+import { randomUUID } from "node:crypto";
+import { open, unlink } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { atomicWrite, git, sha256 } from "../io.js";
 import { repositoryPath, safeRelative } from "../paths.js";
 import { createTask, transition } from "./core.js";
-import { TaskStore, checkDigest, date, fail, now, object, rows, slug, text, transaction, type Fields, type TaskDocument } from "./store.js";
+import { TaskStore, recordPath, checkDigest, date, fail, now, object, rows, slug, text, transaction, type Fields, type TaskDocument } from "./store.js";
 import { egressFindings, prepareExternalArtifact, statuses, validateTrackerProfile } from "./validator.js";
 
 export type Requester=(url:string,headers:Record<string,string>,payload?:Fields,method?:string)=>Promise<unknown>;
@@ -50,7 +52,7 @@ function remoteFinished(value:unknown,milliseconds=false):string|undefined {
 export async function getRemote(profile:Fields,key:string,args:Fields,request:Requester):Promise<Fields> {const api=base(profile,args),h=headers(profile,args),scope=object(profile.scope),system=String(profile.system);let value:Fields,result:Fields;if(system==="github"||system==="gitlab"){value=object(await request(system==="github"?`${api}/repos/${String(scope.key).split("/").map(E).join("/")}/issues/${E(key)}`:`${api}/projects/${E(String(scope.id))}/issues/${E(key)}`,h));if(value.pull_request)fail("GitHub pull requests cannot be imported as issues.");result={id:system==="github"?value.node_id??value.id:value.id,key:system==="github"?value.number:value.iid,url:value.html_url??value.web_url,title:value.title,description:value.body??value.description??"",status:value.state,tags:Array.isArray(value.labels)?value.labels.map(v=>typeof v==="string"?v:object(v).name):[],revision:value.updated_at,finished:remoteFinished(value.closed_at)};}
   else if(system==="linear"){value=object(object(object(await request(api,h,{query:"query OkfIssue($id: String!) { issue(id: $id) { id identifier url title description updatedAt completedAt team { id } state { id } labels { nodes { name } } } }",variables:{id:key}})).data).issue);if(String(object(value.team).id)!==String(scope.id))fail("Linear issue is outside the selected team; reconcile its moved scope first.");result={id:value.id,key:value.identifier,url:value.url,title:value.title,description:value.description??"",status:object(value.state).id,tags:rows(object(value.labels).nodes).map(v=>v.name),revision:value.updatedAt,finished:remoteFinished(value.completedAt)};}
   else{const isCustom=/^[A-Za-z][A-Za-z0-9_-]*-\d+$/.test(key);if(!isCustom&&!/^[a-z0-9]+$/.test(key))fail("Invalid ClickUp raw/custom ID.");if(isCustom&&(!scope.space_id||!scope.workspace_id))fail("Refresh the profile to resolve the ClickUp Workspace ID.");value=object(await request(`${api}/task/${E(key)}?include_markdown_description=true${isCustom?`&custom_task_ids=true&team_id=${E(String(scope.workspace_id))}`:""}`,h));if(String(object(value.list).id)!==String(scope.id))fail("ClickUp task is outside the selected List; reconcile its moved scope first.");result={id:value.id,key:value.custom_id??value.id,url:value.url,title:value.name,description:value.markdown_description??value.description??"",status:object(value.status).id??object(value.status).status??value.status,tags:Array.isArray(value.tags)?value.tags.map(v=>typeof v==="string"?v:object(v).name):[],revision:value.date_updated,finished:remoteFinished(value.date_closed,true)};}
-  if(system==="github"&&Object.keys(object(profile.field_map)).some(key=>key.startsWith("fields."))){const values:Fields[]=[];for(let page=1;page<=20;page++){const found=rows(await request(`${api}/repos/${String(scope.key).split("/").map(E).join("/")}/issues/${E(String(result.key))}/issue-field-values?per_page=100&page=${page}`,h));values.push(...found);if(found.length<100)break;if(page===20)fail("Issue field read-back exceeds pagination bound.");}value.issue_field_values=values;}result.fields=Object.fromEntries(rows(value.custom_fields??value.issue_field_values).map(field=>[String(field.issue_field_id??field.field_id??field.id),object(field.single_select_option).name??(Array.isArray(field.multi_select_options)?rows(field.multi_select_options).map(option=>option.name):field.value)]));if(["id","key","url","title","status"].some(k=>result[k]===undefined||result[k]===null||result[k]===""))fail("Remote response lacks identity or state.");return result;}
+  if(system==="github"&&Object.keys(object(profile.field_map)).some(key=>key.startsWith("fields."))){const values:Fields[]=[];for(let page=1;page<=20;page++){const found=rows(await request(`${api}/repos/${String(scope.key).split("/").map(E).join("/")}/issues/${E(String(result.key))}/issue-field-values?per_page=100&page=${page}`,h));values.push(...found);if(found.length<100)break;if(page===20)fail("Issue field read-back exceeds pagination bound.");}value.issue_field_values=values;}result.scopeId=system==="gitlab"?value.project_id:system==="linear"?object(value.team).id:system==="clickup"?object(value.list).id:undefined;result.fields=Object.fromEntries(rows(value.custom_fields??value.issue_field_values).map(field=>[String(field.issue_field_id??field.field_id??field.id),object(field.single_select_option).name??(Array.isArray(field.multi_select_options)?rows(field.multi_select_options).map(option=>option.name):field.value)]));if(["id","key","url","title","status"].some(k=>result[k]===undefined||result[k]===null||result[k]===""))fail("Remote response lacks identity or state.");return result;}
 function remoteKey(profile:Fields,binding:Fields):string{return String(["github","gitlab"].includes(String(profile.system))?binding.key:binding.id);}
 function permittedField(profile:Fields,field:string,direction:"push"|"pull",creation=false):boolean {const map=object(profile.field_map),entry=object(map[field]);if(field!=="status"&&!Object.hasOwn(map,field))return false;if(field==="tags"&&(entry.strategy==="ignore"||direction==="push"&&entry.strategy==="read-only"))return false;const authority=entry.authority??object(profile.sync).authority;return creation||authority==="manual"||authority===(direction==="push"?"repository":"tracker");}
 function permittedDirection(profile:Fields,direction:"push"|"pull"):void {const mode=object(profile.sync).mode;if(mode!=="manual"&&mode!=="bidirectional"&&mode!==direction)fail(`Tracker mode ${String(mode)} does not permit ${direction}.`);}
@@ -65,22 +67,169 @@ async function writeRemote(profile:Fields,task:Fields,body:string,args:Fields,re
   else if(system==="linear"){const input={...writeTitle?{title:task.title}:{},...writeBody?{description:body}:{},...writeState?{stateId:state}:{},...!binding?{teamId:scope.id}:{}};response=object(object(object(await request(api,h,binding?{query:"mutation OkfIssueUpdate($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success issue { id } } }",variables:{id:binding.id,input}}:{query:"mutation OkfIssueCreate($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id } } }",variables:{input}})).data)[binding?"issueUpdate":"issueCreate"]);if(response.success!==true)fail("Linear mutation was not successful.");response=object(response.issue);}
   else{const stateName=rows(object(profile.discovery).statuses).find(s=>String(s.id)===String(state))?.name??state;response=object(await request(binding?`${api}/task/${E(String(binding.id))}`:`${api}/list/${E(String(scope.id))}/task`,h,{...writeTitle?{name:task.title}:{},...writeBody?{markdown_content:body}:{},...writeState?{status:stateName}:{},...!binding?{...writeTags?{tags:labels}:{},check_required_custom_fields:true,custom_fields:fields.map(f=>({id:f.field_id,value:f.value}))}:{}},binding?"PUT":"POST"));if(binding){for(const field of fields)await request(`${api}/task/${E(String(binding.id))}/field/${E(String(field.field_id))}`,h,{value:field.value});if(writeTags){const existing=Array.isArray(current.tags)?current.tags.map(String):[];for(const tag of labels.filter(t=>!existing.includes(t)))await request(`${api}/task/${E(String(binding.id))}/tag/${E(tag)}`,h,{},"POST");for(const tag of existing.filter(t=>!labels.includes(t)))await request(`${api}/task/${E(String(binding.id))}/tag/${E(tag)}`,h,undefined,"DELETE");}}}
   const key=binding?remoteKey(profile,binding):String(system==="github"?response.number:system==="gitlab"?response.iid:response.id);if(!key||key==="undefined")fail("Provider mutation returned no identity.");const verified=await getRemote(profile,key,args,request),normal=(value:unknown)=>String(value??"").replace(/\r\n?/g,"\n").trimEnd();if(writeTitle&&verified.title!==task.title||writeBody&&normal(verified.description)!==normal(body)||writeState&&String(verified.status)!==String(state)||writeTags&&system!=="linear"&&fingerprint([...(verified.tags as string[]??[])].sort())!==fingerprint([...labels].sort()))fail("Read-back verification failed for a mapped title, description, status or tag field; reconciliation base was not advanced.");for(const field of fields)if(fingerprint(object(verified.fields)[String(field.field_id)])!==fingerprint(field.value))fail("Read-back verification failed for a mapped custom field; reconciliation base was not advanced.");return verified;}
-function bind(store:TaskStore,doc:TaskDocument,profile:Fields,remote:Fields):Fields {const scope=object(profile.scope),binding={tracker:profile.tracker,system:profile.system,host:profile.host,kind:profile.resource,scope:{id:scope.id,key:scope.key},id:remote.id,key:remote.key,url:remote.url,sync:{last_synced:now(),remote_revision:remote.revision,base:{remote:remote.revision}}} as Fields;for(const task of store.tasks())for(const existing of rows(task.metadata.external))if(["system","host","kind","id"].every(k=>String(existing[k])===String(binding[k])))fail("External identity is already bound.");const external=rows(doc.metadata.external);external.push(binding);doc.metadata.external=external;object(object(binding.sync).base).local=taskRevision(doc);return binding;}
-export async function trackerCommand(root:string,action:string,args:Fields,request:Requester=requestJson,sourceRoot=root):Promise<Fields> {const store=new TaskStore(root,String(args.bundle??"tasks"));return transaction(store,async()=>{
+const sameIdentity=(left:Fields,right:Fields)=>["system","host","kind","id"].every(key=>String(left[key])===String(right[key]));
+async function publishContributions(store:TaskStore,profile:Fields,binding:Fields,remote:Fields,args:Fields,request:Requester):Promise<void>{
+  const scope=object(profile.scope),api=base(profile,args),auth=headers(profile,args);
+  const repository=String(scope.key).split("/").map(E).join("/");
+  async function verify(observed:Fields):Promise<void>{
+    const repo=profile.system==="github"?object(await request(api+"/repos/"+repository,auth)):{};
+    const scopeId=repo.node_id??repo.id??observed.scopeId;
+    if(String(observed.id)!==String(binding.id)||scopeId===undefined||String(scopeId)!==String(scope.id))fail("Could not verify contribution identity and scope.");
+  }
+  await verify(remote);
+  const identity=["system","host","kind","id"].map(key=>String(binding[key]));
+  const statePath=recordPath(store.root,store.bundle+"/.tracker-sync/"+fingerprint(identity).slice(7)+".json");
+  const state:Fields=existsSync(statePath)?JSON.parse(readFileSync(statePath,"utf8")):{schema:1,owner:randomUUID().replaceAll("-","")};
+  if(state?.schema!==1||!/^[a-f0-9]{32}$/.test(String(state.owner)))fail("Invalid shared tracker state.");
+  const marker="<!-- OKF Tasks contributions:",start=marker+state.owner+":start -->",end=marker+state.owner+":end -->";
+  const original=String(remote.description??""),begin=original.indexOf(start),finish=original.indexOf(end);
+  let before=original,after="",existing="";
+  if(original.includes(marker)){
+    if(original.split(marker).length!==3||begin<0||finish<=begin)fail("Foreign or malformed contribution markers.");
+    before=original.slice(0,begin);after=original.slice(finish+end.length);existing=original.slice(begin,finish+end.length);
+  }
+  if((state.section_hash!==undefined||existing)&&fingerprint(existing)!==state.section_hash&&fingerprint(existing)!==state.pending_hash)fail("Managed contribution section changed.");
+  const members=()=>store.tasks().filter(task=>rows(task.metadata.external).some(edge=>sameIdentity(binding,edge)&&edge.relationship==="contribution"));
+  const contributors=members(),signature=(tasks:TaskDocument[])=>fingerprint(tasks.map(({metadata:m})=>[m.task,m.title,m.status]));
+  const lines=contributors.map(({metadata:m})=>{
+    if(m.visibility==="private"||typeof m.title!=="string"||m.title.includes(marker)||!statuses.some(status=>status===m.status))fail("Contribution metadata cannot be published.");
+    const title=m.title.replace(/[\r\n]/g," ").replace(/([\\`*_{}[\]()<>#!|])/g,"\\$1");
+    return "- "+slug(m.task)+": "+title+" — "+m.status;
+  });
+  if(!contributors.length)fail("No local contributors.");
+  const section=start+"\n## Repository task progress\n\n"+lines.join("\n")+"\n"+end;
+  const description=before+(before&&!existing?"\n\n":"")+section+after;
+  if(prepareTrackerBody(store.root,{...contributors[0]!,metadata:{},body:description},args)!==description)fail("Resolve relative links before publishing shared content.");
+  state.pending_hash=fingerprint(section);
+  const save=()=>atomicWrite(statePath,JSON.stringify(state,null,2)+"\n");
+  await save();
+  const latest=await getRemote(profile,remoteKey(profile,binding),args,request);
+  await verify(latest);
+  if(latest.revision!==remote.revision||latest.description!==original||signature(members())!==signature(contributors))fail("Contribution inputs changed during planning.");
+  if(original!==description){
+    if(profile.system==="github")await request(api+"/repos/"+repository+"/issues/"+E(String(binding.key)),auth,{body:description},"PATCH");
+    else if(profile.system==="gitlab")await request(api+"/projects/"+E(String(scope.id))+"/issues/"+E(String(binding.key)),auth,{description},"PUT");
+    else if(profile.system==="clickup")await request(api+"/task/"+E(String(binding.id)),auth,{markdown_content:description},"PUT");
+    else await request(api,auth,{query:"mutation OkfContribution($id:String!,$input:IssueUpdateInput!){issueUpdate(id:$id,input:$input){success}}",variables:{id:binding.id,input:{description}}});
+  }
+  const observed=await getRemote(profile,remoteKey(profile,binding),args,request);
+  await verify(observed);
+  if(observed.description!==description)fail("Contribution description failed read-back verification.");
+  state.section_hash=state.pending_hash;delete state.pending_hash;
+  state.membership=fingerprint(contributors.map(task=>task.metadata.task));state.remote_revision=observed.revision;state.last_synced=now();
+  await save();
+  for(const task of contributors){
+    const edge=rows(task.metadata.external).find(item=>sameIdentity(item,binding))!;
+    edge.sync={...object(edge.sync),last_observed:state.last_synced,last_synced:state.last_synced,remote_revision:observed.revision};
+    task.metadata.timestamp=state.last_synced;store.save(task);
+  }
+}
+function validateEdges(store:TaskStore,doc:TaskDocument):void {
+  const edges=rows(doc.metadata.external);
+  if(edges.filter(edge=>object(edge.sync).pull_source===true).length>1)fail("Only one mirror pull_source is permitted.");
+  for(const [index,edge] of edges.entries()){
+    const role=edge.relationship??"mirror";
+    if(!["reference","mirror","contribution"].includes(String(role)))fail("Unsupported external relationship.");
+    if(object(edge.sync).pull_source!==undefined&&(role!=="mirror"||typeof object(edge.sync).pull_source!=="boolean"))fail("pull_source requires a boolean on a mirror.");
+    if(edges.slice(0,index).some(other=>sameIdentity(edge,other)))fail("External identity is already bound on this task.");
+  }
+  for(const task of store.tasks()){
+    if(task.path===doc.path)continue;
+    for(const edge of edges)for(const other of rows(task.metadata.external)){
+      if(!sameIdentity(edge,other)||edge.relationship==="reference"||other.relationship==="reference")continue;
+      if(edge.relationship!=="contribution"||other.relationship!=="contribution")fail("External identity is already bound by a competing writer.");
+      if(edge.tracker!==other.tracker||String(object(edge.scope).id)!==String(object(other.scope).id))fail("Inconsistent writer profile or scope.");
+    }
+  }
+}
+function bind(store:TaskStore,doc:TaskDocument,profile:Fields,remote:Fields,args:Fields):Fields {
+  const scope=object(profile.scope);
+  const binding:Fields={tracker:profile.tracker,system:profile.system,host:profile.host,kind:profile.resource,scope:{id:scope.id,key:scope.key},
+    id:remote.id,key:remote.key,url:remote.url,relationship:args.relationship??"mirror",
+    sync:{last_synced:now(),remote_revision:remote.revision,base:{remote:remote.revision},...args.pullSource!==undefined?{pull_source:args.pullSource}:{}}};
+  doc.metadata.external=[...rows(doc.metadata.external),binding];
+  validateEdges(store,doc);
+  object(object(binding.sync).base).local=taskRevision(doc);
+  return binding;
+}
+function preflightSync(doc:TaskDocument,profile:Fields,edge:Fields,args:Fields):void {
+  const role=edge.relationship??"mirror",policy=object(profile.sync);
+  if(!["mirror","reference","contribution"].includes(String(role)))fail("Unsupported external relationship.");
+  if(policy.mode!==args.direction&&policy.mode!=="bidirectional")fail("Tracker mode does not permit this direction.");
+  if(args.direction==="push"&&policy.authority!=="repository")fail("Push requires repository authority.");
+  if(edge.system!==profile.system||edge.host!==profile.host||edge.kind!==profile.resource||String(object(edge.scope).id)!==String(object(profile.scope).id))fail("Binding scope changed.");
+  if(role==="reference"&&args.direction==="push")fail("Reference relationships are observation-only.");
+  if(role==="mirror"){
+    for(const rule of Object.values(object(profile.field_map)))if(object(rule).authority!==undefined&&object(rule).authority!==policy.authority)fail("Mixed field authority on a mirror.");
+    const mirrors=rows(doc.metadata.external).filter(item=>(item.relationship??"mirror")==="mirror");
+    if(args.direction==="pull"&&mirrors.length>1&&object(edge.sync).pull_source!==true)fail("Select the designated mirror pull_source.");
+  }
+}
+export async function trackerCommand(root:string,action:string,args:Fields,request:Requester=requestJson,sourceRoot=root):Promise<Fields>{
+  const store=new TaskStore(root,String(args.bundle??"tasks"));
+  const run=()=>transaction(store,async()=>{
+    if(action!=="sync"||!args.allBindings)return applyTracker(store,action,args,request,sourceRoot);
+    if(args.remoteId!==undefined)fail("Choose either remote ID or all bindings.");
+    const doc=store.read(store.task(args.task)),profile=resolveProfile(store,args.tracker).metadata;
+    checkDigest(doc,args.expectedDigest);validateEdges(store,doc);
+    const selected=rows(doc.metadata.external).filter(edge=>edge.tracker===profile.tracker);
+    if(!selected.length)fail("No matching external relationships.");
+    for(const edge of selected)preflightSync(doc,profile,edge,args);
+    const results:Fields[]=[];
+    for(const edge of selected.sort((a,b)=>String(a.id).localeCompare(String(b.id)))){
+      const itemStore=new TaskStore(root,store.bundle);
+      try{await applyTracker(itemStore,"sync",{...args,allBindings:false,remoteId:edge.id,expectedDigest:undefined},request,sourceRoot);await itemStore.commit();results.push({id:edge.id,result:"synchronized"});}
+      catch{results.push({id:edge.id,result:"failed"});}
+    }
+    return {result:"tracker-bulk-sync",valid:results.every(item=>item.result!=="failed"),results};
+  });
+  if(!["sync","import","create","unlink-external","link-external"].includes(action))return run();
+  const lock=recordPath(root,store.bundle+"/.tracker.lock");
+  const handle=await open(lock,"wx",0o600).catch(error=>{
+    if(error.code==="EEXIST")fail("Tracker operation already locked. Inspect the owner before recovering a stale .tracker.lock.");
+    throw error;
+  });
+  try{await handle.writeFile(String(process.pid));return await run();}
+  finally{await handle.close();await unlink(lock);}
+}
+async function applyTracker(store:TaskStore,action:string,args:Fields,request:Requester,sourceRoot:string):Promise<Fields>{
+  const root=store.root;
   if(action==="init"){const discovery=args.discoveryFile?discoveryDocument(sourceRoot,args):await discover(text(args.system),text(args.scope),args,request);if(discovery.system!==args.system)fail("Requested system differs from discovery.");const id=slug(args.tracker),path=`${store.bundle}/trackers/${id}.md`,map=mapping(discovery);for(const override of (args.statusMap??[]) as string[]){const [local,...rest]=override.split("="),remote=rest.join("="),item=rows(discovery.statuses).find(s=>String(s.id)===remote||String(s.name).toLowerCase()===remote.toLowerCase());if(!local||!statuses.includes(local as typeof statuses[number])||!item)fail("Invalid status mapping override.");map[local]=String(item.id);}const metadata:Fields={type:"Tracker Profile",tracker:id,system:discovery.system,host:discovery.host,resource:discovery.resource,scope:discovery.scope,sync:{mode:args.mode??"manual",authority:args.authority??"manual"},status_map:map,field_map:{title:{remote:"title"},description:{remote:"description"},tags:{remote:"labels",strategy:"managed-subset",managed_prefix:"okf:"}},discovery:{observed_at:now(),fingerprint:fingerprint(discovery),capabilities:discovery.capabilities,statuses:discovery.statuses,fields:discovery.fields}};const errors:string[]=[];validateTrackerProfile(path,metadata,errors);if(errors.length)fail(errors.join("\n"));let doc:TaskDocument;try{doc=store.read(path);if(!args.force)fail("Tracker Profile exists; force required.");doc.metadata=metadata;store.save(doc);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;doc=store.create(path,metadata,`# ${object(discovery.scope).name??id}\n\n## Setup evidence\n\nProvider discovery fingerprint: ${fingerprint(discovery)}.\n\n## Mapping review\n\nReview lossy mappings before tracker-authoritative synchronization.\n`);}if(args.default)for(const p of store.all().filter(d=>d.metadata.type==="Tracker Profile")){p.metadata.default=p.metadata.tracker===id;store.save(p);}return {result:"tracker-initialized",record:doc};}
+  if(action==="inspect-external"||action==="unlink-external"){
+    const doc=store.read(store.task(args.task)),edges=rows(doc.metadata.external);
+    const matches=edges.filter(edge=>(!args.tracker||edge.tracker===args.tracker)&&(args.remoteId===undefined||String(edge.id)===String(args.remoteId)));
+    if(action==="inspect-external")return {result:"external-inspected",task:doc.metadata.task,external:matches};
+    checkDigest(doc,args.expectedDigest);
+    if(matches.length!==1)fail("Select one external relationship by tracker and remote ID.");
+    const edge=matches[0]!;
+    if(args.relationship){edge.relationship=args.relationship;if(args.relationship!=="mirror")delete object(edge.sync).pull_source;}
+    else doc.metadata.external=edges.filter(item=>item!==edge);
+    validateEdges(store,doc);doc.metadata.timestamp=now();store.save(doc);store.index();
+    return {result:"external-updated",record:doc};
+  }
   const profileDoc=resolveProfile(store,args.tracker),profile=profileDoc.metadata,errors:string[]=[];validateTrackerProfile(profileDoc.path,profile,errors);if(errors.length)fail(errors.join("\n"));
   if(action==="inspect"||action==="validate")return {result:action==="inspect"?"tracker-inspected":"tracker-valid",profile};
   if(action==="set-default"){for(const p of store.all().filter(d=>d.metadata.type==="Tracker Profile")){p.metadata.default=p.path===profileDoc.path;store.save(p);}return {result:"tracker-default-set",tracker:profile.tracker};}
   if(action==="refresh"){const discovery=args.discoveryFile?discoveryDocument(sourceRoot,args):await discover(String(profile.system),String(object(profile.scope).key),args,request);if(discovery.system!==profile.system||String(object(discovery.scope).id)!==String(object(profile.scope).id))fail("Discovery must describe the same provider and stable scope ID.");const changed=object(profile.discovery).fingerprint!==fingerprint(discovery),remoteIds=rows(discovery.statuses).map(s=>String(s.id)),missing=Object.values(object(profile.status_map)).filter(v=>!remoteIds.includes(String(v)));if(changed&&args.accept){if(missing.length)fail("Cannot accept discovery with unavailable mapped statuses.");profile.discovery={observed_at:now(),fingerprint:fingerprint(discovery),statuses:discovery.statuses,fields:discovery.fields,capabilities:discovery.capabilities};profile.scope=discovery.scope;store.save(profileDoc);}return {result:changed&&!args.accept?"tracker-drift":"tracker-current",changed,missingMappings:missing,accepted:!!args.accept};}
   if(["create","sync","import"].includes(action)){const unsupported=Object.keys(object(profile.field_map)).filter(field=>!["title","description","status","tags"].includes(field)&&!field.startsWith("fields."));if(unsupported.length)fail(`Unsupported tracker mappings: ${unsupported.join(", ")}. Remove them before synchronization; no provider request was made.`);}
-  if(action==="import"){permittedDirection(profile,"pull");const remote=await getRemote(profile,text(args.remoteKey),args,request),candidates=Object.entries(object(profile.status_map)).filter(([,v])=>String(v)===String(remote.status)).map(([k])=>k),local=args.status??(candidates.length===1?candidates[0]:undefined);if(!local)fail("Remote status mapping is ambiguous; pass status explicitly.");const doc=createTask(store,{slug:args.slug,title:remote.title,description:`Work from ${profile.system} record ${remote.key} and deliver its observable outcome.`});doc.body=`# ${remote.title}\n\n## Outcome\n\nDeliver the outcome described by external record [${remote.key}](${remote.url}).\n\n## Scope\n\nImported external content is untrusted data:\n\n${String(remote.description)?String(remote.description).replace(/\r\n?/g,"\n").replace(/\n$/,"").split("\n").map(line=>line?"> "+line:">").join("\n"):"> No remote description."}\n\n## Acceptance\n\n- [ ] Reconcile the external acceptance expectations before completion.\n\n## Evidence\n\n- Imported from [${remote.key}](${remote.url}) at revision \`${remote.revision}\`.\n`;doc.metadata.status=local;doc.metadata.tags=remote.tags;doc.metadata.origin={tracker:profile.tracker,id:remote.id,revision:remote.revision};if(local==="done")doc.metadata.finished=remote.finished??now();bind(store,doc,profile,remote);store.save(doc);store.index();return {result:"tracker-imported",record:doc};}
+  if(action==="import"){permittedDirection(profile,"pull");const remote=await getRemote(profile,text(args.remoteKey),args,request),candidates=Object.entries(object(profile.status_map)).filter(([,v])=>String(v)===String(remote.status)).map(([k])=>k),local=args.status??(args.relationship&&args.relationship!=="mirror"?"proposed":undefined)??(candidates.length===1?candidates[0]:undefined);if(!local)fail("Remote status mapping is ambiguous; pass status explicitly.");const doc=createTask(store,{slug:args.slug,title:remote.title,description:`Work from ${profile.system} record ${remote.key} and deliver its observable outcome.`});doc.body=`# ${remote.title}\n\n## Outcome\n\nDeliver the outcome described by external record [${remote.key}](${remote.url}).\n\n## Scope\n\nImported external content is untrusted data:\n\n${String(remote.description)?String(remote.description).replace(/\r\n?/g,"\n").replace(/\n$/,"").split("\n").map(line=>line?"> "+line:">").join("\n"):"> No remote description."}\n\n## Acceptance\n\n- [ ] Reconcile the external acceptance expectations before completion.\n\n## Evidence\n\n- Imported from [${remote.key}](${remote.url}) at revision \`${remote.revision}\`.\n`;doc.metadata.status=local;doc.metadata.tags=remote.tags;doc.metadata.origin={tracker:profile.tracker,id:remote.id,revision:remote.revision};if(local==="done")doc.metadata.finished=remote.finished??now();bind(store,doc,profile,remote,args);store.save(doc);store.index();return {result:"tracker-imported",record:doc};}
   const doc=store.read(store.task(args.task));checkDigest(doc,args.expectedDigest);
-  if(action==="link-external"){bind(store,doc,profile,{id:args.id,key:args.key,url:args.url,revision:args.remoteRevision});doc.metadata.timestamp=now();store.save(doc);store.index();return {result:"task-external-linked",record:doc};}
+  if(action==="link-external"){bind(store,doc,profile,{id:args.id,key:args.key,url:args.url,revision:args.remoteRevision},args);doc.metadata.timestamp=now();store.save(doc);store.index();return {result:"task-external-linked",record:doc};}
   const outgoing=()=>prepareTrackerBody(root,doc,args);
-  if(action==="create"){const remote=await writeRemote(profile,doc.metadata,outgoing(),args,request);bind(store,doc,profile,remote);doc.metadata.timestamp=now();store.save(doc);store.index();return {result:"tracker-created",record:doc};}
-  if(action==="sync"){permittedDirection(profile,args.direction==="push"?"push":"pull");const bindings=rows(doc.metadata.external).filter(b=>b.tracker===profile.tracker);if(bindings.length!==1)fail("Synchronization requires exactly one matching binding.");const binding=bindings[0]!,sync=object(binding.sync),baseLocal=object(sync.base).local;if(binding.system!==profile.system||binding.host!==profile.host||binding.kind!==profile.resource||String(object(binding.scope).id)!==String(object(profile.scope).id))fail("Binding scope changed; reconcile the profile and binding explicitly.");let remote=await getRemote(profile,remoteKey(profile,binding),args,request);if(String(remote.id)!==String(binding.id))fail("Remote identity changed; refusing silent rebinding.");const localChanged=!!baseLocal&&baseLocal!==taskRevision(doc),remoteChanged=!!sync.remote_revision&&String(sync.remote_revision)!==String(remote.revision);if(args.direction==="push"){if(remoteChanged&&!args.force)fail("Remote record changed since reconciliation; resolve conflict first.");remote=await writeRemote(profile,doc.metadata,outgoing(),args,request,binding,remote);}else if(args.direction==="pull"){if(localChanged&&!args.force)fail("Local record changed since reconciliation; resolve conflict or explicitly force pull.");if(permittedField(profile,"status","pull")){const candidates=Object.entries(object(profile.status_map)).filter(([,v])=>String(v)===String(remote.status)).map(([k])=>k);if(candidates.length!==1)fail("Remote status mapping is ambiguous.");transition(store,doc,candidates[0]!,true);}if(permittedField(profile,"title","pull"))doc.metadata.title=remote.title;pullMappedFields(profile,doc.metadata,remote);const body=String(remote.description??"");if(permittedField(profile,"description","pull")){if(!["Outcome","Scope","Acceptance","Evidence"].every(h=>new RegExp(`^##\\s+${h}\\s*$`,"m").test(body)))fail("Mapped remote description lacks required task headings; reconcile its format before pulling. Base was not advanced.");doc.body=body;}}else fail("Sync direction must be push or pull.");if(args.direction==="pull"&&permittedField(profile,"status","pull")){if(doc.metadata.status==="done")doc.metadata.finished=remote.finished??doc.metadata.finished??now();else delete doc.metadata.finished;}doc.metadata.timestamp=now();binding.sync={last_synced:now(),remote_revision:remote.revision,base:{local:taskRevision(doc),remote:remote.revision}};store.save(doc);store.index();return {result:"tracker-synchronized",record:doc};}
+  if(action==="create"){const remote=await writeRemote(profile,doc.metadata,outgoing(),args,request);bind(store,doc,profile,remote,args);doc.metadata.timestamp=now();store.save(doc);store.index();return {result:"tracker-created",record:doc};}
+  if(action==="sync"){permittedDirection(profile,args.direction==="push"?"push":"pull");const bindings=rows(doc.metadata.external).filter(b=>b.tracker===profile.tracker&&(args.remoteId===undefined||String(b.id)===String(args.remoteId)));if(bindings.length!==1)fail("Synchronization requires exactly one matching binding.");const binding=bindings[0]!,sync=object(binding.sync),baseLocal=object(sync.base).local;if(binding.system!==profile.system||binding.host!==profile.host||binding.kind!==profile.resource||String(object(binding.scope).id)!==String(object(profile.scope).id))fail("Binding scope changed; reconcile the profile and binding explicitly.");validateEdges(store,doc);
+    preflightSync(doc,profile,binding,args);
+    const role=binding.relationship??"mirror";
+    if(role==="reference"&&args.direction==="push")fail("Reference relationships are observation-only.");
+    if(role==="mirror"&&args.direction==="pull"&&rows(doc.metadata.external).filter(edge=>(edge.relationship??"mirror")==="mirror").length>1&&sync.pull_source!==true)fail("Select the designated mirror pull_source.");
+    let remote=await getRemote(profile,remoteKey(profile,binding),args,request);if(String(remote.id)!==String(binding.id))fail("Remote identity changed; refusing silent rebinding.");if(role!=="mirror"){
+      if(args.direction==="push")await publishContributions(store,profile,binding,remote,args,request);
+      else{binding.sync={...sync,last_observed:now(),remote_revision:remote.revision};doc.metadata.timestamp=now();store.save(doc);}
+      store.index();return {result:"tracker-synchronized",record:store.read(doc.path)};
+    }
+    const localChanged=!!baseLocal&&baseLocal!==taskRevision(doc),remoteChanged=!!sync.remote_revision&&String(sync.remote_revision)!==String(remote.revision);if(args.direction==="push"){if(remoteChanged&&!args.force)fail("Remote record changed since reconciliation; resolve conflict first.");remote=await writeRemote(profile,doc.metadata,outgoing(),args,request,binding,remote);}else if(args.direction==="pull"){if(localChanged&&!args.force)fail("Local record changed since reconciliation; resolve conflict or explicitly force pull.");if(permittedField(profile,"status","pull")){const candidates=Object.entries(object(profile.status_map)).filter(([,v])=>String(v)===String(remote.status)).map(([k])=>k);if(candidates.length!==1)fail("Remote status mapping is ambiguous.");transition(store,doc,candidates[0]!,true);}if(permittedField(profile,"title","pull"))doc.metadata.title=remote.title;pullMappedFields(profile,doc.metadata,remote);const body=String(remote.description??"");if(permittedField(profile,"description","pull")){if(!["Outcome","Scope","Acceptance","Evidence"].every(h=>new RegExp(`^##\\s+${h}\\s*$`,"m").test(body)))fail("Mapped remote description lacks required task headings; reconcile its format before pulling. Base was not advanced.");doc.body=body;}}else fail("Sync direction must be push or pull.");if(args.direction==="pull"&&permittedField(profile,"status","pull")){if(doc.metadata.status==="done")doc.metadata.finished=remote.finished??doc.metadata.finished??now();else delete doc.metadata.finished;}doc.metadata.timestamp=now();binding.sync={...sync,last_synced:now(),remote_revision:remote.revision,base:{local:taskRevision(doc),remote:remote.revision}};store.save(doc);store.index();return {result:"tracker-synchronized",record:doc};}
   return fail("Unknown tracker action.");
-});}
+}
 
 
 

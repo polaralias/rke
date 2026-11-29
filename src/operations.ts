@@ -1,3 +1,5 @@
+import { historicalContext } from "./historical-context.js";
+import { contextGuide } from "./context-guidance.js";
 import { git } from "./io.js";
 import { bindTaskAgentOperation, taskAgentJob } from "./task-agent-boundary.js";
 import { TASK_OPERATIONS } from "./tasks/operations.js";
@@ -110,7 +112,8 @@ const definitions:Array<[string,JsonObject,boolean,boolean,Handler]> = [
   ["repo_coordination_cleanup",schema({lane:string,branch:string,reviewHead:string,remote:string,destinationBranch:string},["lane","branch","reviewHead","remote","destinationBranch"]),false,false,(r,a)=>cleanupCoordination(r,{lane:value(a,"lane"),branch:value(a,"branch"),reviewHead:value(a,"reviewHead"),remote:value(a,"remote"),destinationBranch:value(a,"destinationBranch")})],
   ["repo_tracker_preview",schema({packages:string,tracker:string,scope:string},["packages","tracker","scope"]),true,true,(r,a)=>trackerPreview(r,value(a,"packages"),value(a,"tracker"),value(a,"scope"))],
   ["repo_publication_scan",schema({}),true,true,(r)=>surfaces.publicationScan(r)],
-  ["repo_find_context",schema({query:string,limit:{type:"integer",minimum:1,maximum:200,default:8},scope:string,sourceOnly:{type:"boolean",default:false},includeExplanations:{type:"boolean",default:false}},["query"]),true,true,async(r,a)=>ok({result:"context-found",query:value(a,"query"),matches:await engine(r,e=>e.search(value(a,"query"),value(a,"limit",8),a.scope?[String(a.scope)]:[],value(a,"sourceOnly",false),value(a,"includeExplanations",false)))})],
+  ["repo_context_guide",schema({query:string,changedPath:string},["query"]),true,true,async(r,a)=>ok(await contextGuide(r,value(a,"query"),a.changedPath as string|undefined))],
+  ["repo_find_context",schema({query:string,asOf:string,limit:{type:"integer",minimum:1,maximum:200,default:8},scope:string,sourceOnly:{type:"boolean",default:false},includeExplanations:{type:"boolean",default:false}},["query"]),true,true,async(r,a)=>a.asOf?ok(historicalContext(r,value(a,"query"),String(a.asOf),value(a,"limit",8),a.scope as string|undefined,value(a,"sourceOnly",false))):ok({result:"context-found",query:value(a,"query"),matches:await engine(r,e=>e.search(value(a,"query"),value(a,"limit",8),a.scope?[String(a.scope)]:[],value(a,"sourceOnly",false),value(a,"includeExplanations",false)))})],
   ["repo_context_check",schema({manifest:string}),true,true,async(r,a)=>{const freshness=await engine(r,e=>e.ensureFresh(true));const knowledge=await surfaces.contextCheck(r,a.manifest);return ok({result:"context-checked",freshness,knowledge:knowledge.payload},knowledge.exitCode);} ],
   ["repo_knowledge_impact",schema({changedPaths:strings,manifest:string},["changedPaths"]),true,true,(r,a)=>surfaces.knowledgeImpact(r,stringsValue(a,"changedPaths"),a.manifest)],
   ["repo_knowledge_verify",schema({knowledge:string,evidence:string,manifest:string},["knowledge","evidence"]),false,true,(r,a)=>surfaces.verifyKnowledge(r,value(a,"knowledge"),value(a,"evidence"),a.manifest)],
@@ -190,6 +193,7 @@ const DESCRIPTIONS:Record<string,string>={
   repo_coordination_cleanup:"Clean up an explicitly selected coordination lane after rechecking its branch and review head. Requires separate authorization.",
   repo_tracker_preview:"Render accepted task packages into a tracker-neutral preview. Preserves hierarchy and acceptance without publishing.",
   repo_publication_scan:"Scan package and repository surfaces for release hygiene findings. A clean scan is only one readiness input.",
+  repo_context_guide:"Find applicable procedures, package entry points and source-bound document review evidence for a task or changed path.",
   repo_find_context:"Find ranked source and knowledge passages, with current inferred explanations only on explicit includeExplanations. Source-only always excludes derived prose. Ranking does not establish correctness or knowledge freshness.",
   repo_context_check:"Verify the source index against repository content and report separate canonical knowledge freshness. Use before relying on cached retrieval.",
   repo_file_api:"Inspect extracted definitions and imports for one file. Returns parser evidence and any digest-bound agent review with provenance; dynamic behavior remains unverified.",

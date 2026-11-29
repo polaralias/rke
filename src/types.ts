@@ -90,6 +90,7 @@ export interface ParsedFile {
   knowledgeType?: string;
   knowledgeMetadata?: Record<string,unknown>;
   knowledgeLinks?: string[];
+  procedure?: {operations:string[];aliases:string[];sources:string[];role:string;version:string|null;supersededBy:string|null;created:string|null;updated:string|null;superseded:boolean}|undefined;
   diagnostics: string[];
   status: "parsed" | "partial" | "unsupported" | "failed";
 }

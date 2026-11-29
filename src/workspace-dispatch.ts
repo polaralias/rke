@@ -19,6 +19,7 @@ export async function routeWorkspaceOperation(root:string,name:string,args:Recor
   if(support==="management")return run();
   if(support==="member-required")throw new RkeError("workspace_member_required",`Operation ${name} needs an explicit repository member; no member was chosen automatically.`,3);
   if(name.startsWith("workspace_"))return invoke(root,name,{manifest:"workspace.json",...args},{...context,workspaceOwnerDispatch:true});
+  if(name==="repo_find_context"&&args.asOf)throw new Error("Select one repository for historical context.");
   if(name==="repo_find_context")return invoke(root,"workspace_find_context",{manifest:"workspace.json",query:args.query,...args.limit?{limit:Math.min(Number(args.limit),80)}:{},...args.sourceOnly?{sourceOnly:true}:{},...args.includeExplanations?{includeExplanations:true}:{}},{...context,workspaceOwnerDispatch:true});
   if(name==="repo_structure_map")return invoke(root,"workspace_structure_map",{manifest:"workspace.json",...args.tokenBudget?{tokenBudget:Math.max(2000,Number(args.tokenBudget))}:{}},{...context,workspaceOwnerDispatch:true});
   if(name==="workflow_closure_assess"||name==="workflow_close")return assessWorkspace(workspace,root,name,args,context,invoke,run);

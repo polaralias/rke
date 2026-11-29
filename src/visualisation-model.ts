@@ -1,12 +1,45 @@
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
+import { createHash } from "node:crypto";
 import { RkeError } from "./errors.js";
 import { repositoryPath, safeRelative } from "./paths.js";
-import { recordPath, type Fields } from "./tasks/store.js";
+import { recordPath, type Fields, type TaskDocument } from "./tasks/store.js";
 
 export interface ViewDocument {path:string;title:string;type:string;digest:string;role?:string;order?:number;status?:string;temporal?:Record<string,string>}
 export interface ViewRelationship {source:string;target:string;verb:string;fragment?:string}
 export interface ViewGraph {documents:ViewDocument[];relationships:ViewRelationship[]}
+export interface ViewTrackerIssue extends ViewDocument { bindings: { taskPath:string; relationship:"mirror"|"reference"|"contribution" }[] }
+
+export function viewTrackerIssues(tasks:readonly TaskDocument[]):ViewTrackerIssue[] {
+  const issues=new Map<string,ViewTrackerIssue>();
+  for(const task of tasks){
+    if(!Array.isArray(task.metadata.external))continue;
+    for(const binding of task.metadata.external){
+      if(!binding||typeof binding!=="object")continue;
+      const identity=[binding.system,binding.host,binding.kind,binding.id];
+      if(identity.some(value=>typeof value!=="string"||!value))continue;
+      const relation=binding.relationship??"mirror";
+      if(relation!=="mirror"&&relation!=="reference"&&relation!=="contribution")continue;
+      const digest=createHash("sha256").update(JSON.stringify(identity)).digest("hex");
+      const path="@tracker/"+digest;
+      let issue=issues.get(path);
+      if(!issue){
+        const display=typeof binding.key==="string"&&binding.key?binding.key:binding.id;
+        issue={path,digest,title:`${binding.system} ${display}`,type:"Tracker issue",bindings:[]};
+        issues.set(path,issue);
+      }
+      if(!issue.bindings.some(edge=>edge.taskPath===task.path))issue.bindings.push({taskPath:task.path,relationship:relation});
+    }
+  }
+  return [...issues.values()];
+}
+
+export function includeTrackerIssues(graph:ViewGraph,issues:readonly ViewTrackerIssue[]):ViewGraph {
+  return {
+    documents:[...graph.documents,...issues],
+    relationships:[...graph.relationships,...issues.flatMap(issue=>issue.bindings.map(edge=>({source:edge.taskPath,target:issue.path,verb:edge.relationship})))],
+  };
+}
 export interface ExclusionPolicy {root:string;patterns:string[];files:string[];excluded:string[];rules?:{root:string;pattern:string;file?:string}[];linked?:string[]}
 
 export function viewMarkdown(root:string,folders:readonly string[],policy?:ExclusionPolicy):string[] {

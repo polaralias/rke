@@ -11,7 +11,7 @@ import { normaliseExclusion, excludedPath, graphComponents, mermaidReport, type 
 import { git } from "../src/io.js";
 
 test("board command invalidates cached readers and preserves a pending file across unrelated saves",async()=>{
- const html=visualisationHtml(),client=/<script>([\s\S]*?)<\/script>/.exec(html)![1]!,boundary=client.indexOf('\nfor(const name of ["board","documents","relationships"])$("tab-"+name).addEventListener');assert.ok(boundary>0);
+ const html=visualisationHtml(),client=/<script>([\s\S]*?)<\/script>/.exec(html)![1]!,boundary=client.indexOf('\nfor(const name of ["board","repository","documents","relationships"])$("tab-"+name).addEventListener');assert.ok(boundary>0);
  const nodes=new Map<string,{hidden:boolean;textContent:string}>(),document={documentElement:{dataset:{}},getElementById:(id:string)=>{if(id==="static-data")return null;if(!nodes.has(id))nodes.set(id,{hidden:false,textContent:""});return nodes.get(id);},querySelectorAll:()=>[]};
  const old={revision:"old",tasks:[{path:"tasks/feature/task.md",digest:"old",metadata:{task:"feature"}}]},next={revision:"new",tasks:[{path:"tasks/feature/task.md",digest:"new",metadata:{task:"feature"}}]};let requests=0;
  const context:{hooks?:{save:(attachment?:boolean)=>Promise<boolean|undefined>;readerRemoved:()=>boolean;pending:()=>boolean;selectedDigest:()=>string}}={};

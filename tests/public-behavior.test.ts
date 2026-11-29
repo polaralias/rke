@@ -109,6 +109,7 @@ test("core public operations have success contracts; every operation rejects mal
   }else{
     assert.equal(publication.payload.safe,true);
   }
+  await call("repo_context_guide",{query:"calculate invoice"});
   await call("repo_find_context",{query:"calculate invoice",limit:5});
   await call("repo_knowledge_register",{knowledge:"docs/knowledge/architecture.md",sources:["src/**/*.ts"]});
   await call("repo_knowledge_verify",{knowledge:"docs/knowledge/architecture.md",evidence:"Reviewed service and architecture."});

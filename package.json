@@ -1,6 +1,6 @@
 {
   "name": "@polaralias/rke",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Repository Knowledge Engineering runtime with shared CLI and MCP operations.",
   "repository": {
     "type": "git",

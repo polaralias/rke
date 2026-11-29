@@ -15,6 +15,9 @@ Open any review file directly in a browser. Each contains its own views, control
 | [07 · Workspace contrast](07-workspace-contrast.html) | Compare stronger boundaries in all nine Studio, Current and Signal views. Check the article against the outline and evidence panel, the card against its lane, and selected nodes against the graph canvas and inspector. |
 | [08 · Mobile workspace](08-mobile-workspace.html) | Opens in Current Reader at phone width. Edit the document, switch Board lanes, or select a Graph node. On a phone, tap RKE to switch theme. At wide review widths use the viewport selector to compare with revision 07. |
 | [09 · Desktop workspace](09-desktop-workspace.html) | A persistent navigation rail, a five-lane board with task details beneath it, and side context for reading and graph exploration. Phone widths use revision 08. |
+| [10 · Stalagmite workspace](10-stalagmite-workspace.html) | A separate design study using Stalagmite’s Split shell. Browse Repository and Tasks in light or dark mode. The project menu holds workspace tools. |
+
+In revision 10, open an **Incoming** or **Outgoing** note from the Reader to follow its connection. **View context** opens linked knowledge, source evidence and tasks in the workspace. **Graph** lives under **Repository**. Open **Project menu → Offline export** to download a working copy.
 
 Rebuild the review files from the repository root with `node docs/ui-shortlist/build.mjs`. It packages the existing full review and uses the shared shortlist sources for the two editions.
 

@@ -114,7 +114,7 @@ Structural operations query normalized SQLite files, symbols, imports, edges and
 
 ## Evaluation and release
 
-RKE **0.1.0** is the initial TypeScript runtime. EWF 6.3.0 supplies independent engineering methodology; RKE adapter 1.3.0 supplies optional command guidance from [`.agents/skills/rke`](.agents/skills/rke/SKILL.md). Both have synchronized catalogue copies with exact source provenance.
+The **0.2.0 cutover candidate** integrates OKF Tasks 0.2. EWF 6.3.0 supplies independent engineering methodology. RKE adapter 1.7.0 supplies optional command guidance from [`.agents/skills/rke`](.agents/skills/rke/SKILL.md). Catalogue mirrors carry source provenance and are verified against the final release source.
 
 The [repository intelligence acceptance contract](docs/repository-intelligence-acceptance.md) and [original-skill inventory](docs/legacy-source-clause-inventory.json) describe independent obligations. Scenario definitions and unit tests do not certify current agent decisions. [The initial candidate declaration](docs/release-completion-status.json) grants no release approval.
 

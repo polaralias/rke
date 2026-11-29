@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -125,6 +125,37 @@ test("delegated OKF agent case requires the staged runtime before launching",()=
 });
 
 test("CLI reports package version and structured schema failures",()=>{const version=spawnSync(process.execPath,["dist/src/cli.js","--version"],{encoding:"utf8"});assert.equal(version.status,0);assert.equal(version.stdout.trim(),VERSION);const invalid=spawnSync(process.execPath,["dist/src/cli.js","resume","--unexpected","value"],{encoding:"utf8"});assert.equal(invalid.status,2);assert.match(invalid.stderr,/unsupported properties/);});
+
+test("CLI and MCP exchange typed relationships without writing on a refused conversion",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"rke-tracker-transport-"));
+  spawnSync("git",["init","--quiet"],{cwd:root});
+  await cp("tests/fixtures/okf-tasks-0.1/tasks",join(root,"tasks"),{recursive:true});
+  const cli=(...args:string[])=>spawnSync(process.execPath,["dist/src/cli.js","task",...args,"--root",root],{encoding:"utf8"});
+  const mcp=(name:string,args:Record<string,unknown>)=>{
+    const request={jsonrpc:"2.0",id:1,method:"tools/call",params:{name,arguments:args}};
+    const response=spawnSync(process.execPath,["dist/src/mcp.js","--root",root],{input:JSON.stringify(request)+"\n",encoding:"utf8"});
+    assert.equal(response.status,0,response.stderr);
+    return JSON.parse(response.stdout).result as {isError:boolean;structuredContent:{external?:{id:string;relationship:string}[]}};
+  };
+  const id="I_transport",key="81",url="https://github.com/example/main/issues/81";
+  const task="fixture-task";
+  const linked=cli("link-external","--task",task,"--id",id,"--key",key,"--url",url,"--relationship","contribution");
+  assert.equal(linked.status,0,linked.stderr||linked.stdout);
+  const inspected=mcp("task_tracker_inspect_external",{task,remoteId:id});
+  assert.equal(inspected.isError,false);
+  assert.equal(inspected.structuredContent.external?.find(edge=>edge.id===id)?.relationship,"contribution");
+  const second=cli("create","--slug","second","--title","Second","--description","A separate contribution");
+  assert.equal(second.status,0,second.stderr||second.stdout);
+  assert.equal(mcp("task_tracker_link_external",{task:"second",id,key,url,relationship:"contribution"}).isError,false);
+  const path=join(root,"tasks/second/task.md"),before=await readFile(path);
+  const refused=cli("unlink-external","--task","second","--remote-id",id,"--relationship","mirror");
+  assert.notEqual(refused.status,0);
+  assert.deepEqual(await readFile(path),before);
+  assert.equal(mcp("task_tracker_unlink_external",{task:"second",remoteId:id,relationship:"reference"}).isError,false);
+  const after=cli("inspect-external","--task","second","--remote-id",id);
+  assert.equal(after.status,0,after.stderr||after.stdout);
+  assert.equal(JSON.parse(after.stdout).external[0].relationship,"reference");
+});
 test("CLI maps repeatable gate flags without breaking singular gate resolution",async()=>{const root=await mkdtemp(join(tmpdir(),"rke-cli-gate-"));spawnSync("git",["init"],{cwd:root});assert.equal(spawnSync(process.execPath,["dist/src/cli.js","activate","--root",root],{encoding:"utf8"}).status,0);assert.equal(spawnSync(process.execPath,["dist/src/cli.js","gate","add","--gate","validation","--root",root],{encoding:"utf8"}).status,0);const resolved=spawnSync(process.execPath,["dist/src/cli.js","gate","resolve","--gate","validation","--evidence","passed","--root",root],{encoding:"utf8"});assert.equal(resolved.status,0,resolved.stderr);assert.match(resolved.stdout,/gate-resolved/);});
 test("CLI maps tracker preview scope as one destination",async()=>{
   const root=await mkdtemp(join(tmpdir(),"rke-cli-tracker-"));

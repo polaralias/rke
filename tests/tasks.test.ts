@@ -7,6 +7,24 @@ import { invokeOperation, releaseRepository } from "../src/operations.js";
 import { TaskStore, readRecord, minutes } from "../src/tasks/store.js";
 import { taskCommand, transitions } from "../src/tasks/core.js";
 
+test("0.1 records open byte-for-byte and explicitly upgrade their generated profile",async t=>{
+ const root=repository();t.after(()=>releaseRepository(root));
+ cpSync(resolve("tests/fixtures/okf-tasks-0.1/tasks"),join(root,"tasks"),{recursive:true});
+ const index=join(root,"tasks/index.md"),task=join(root,"tasks/fixture-task/task.md"),profile=join(root,"tasks/trackers/github-main.md");
+ const before=[index,task,profile].map(path=>readFileSync(path));
+ await call(root,"list");
+ assert.equal((await call(root,"validate",{strict:true})).valid,true);
+ assert.deepEqual([index,task,profile].map(path=>readFileSync(path)),before);
+ await call(root,"build-index",{upgradeProfile:true});
+ assert.equal(readRecord(root,"tasks/index.md").metadata.okf_tasks_version,"0.2");
+ assert.deepEqual([task,profile].map(path=>readFileSync(path)),before.slice(1));
+ assert.equal((await call(root,"validate",{strict:true})).valid,true);
+ const manual="---\nokf_version: '0.1'\n---\n\n# My navigation\n";
+ writeFileSync(index,manual);
+ await assert.rejects(call(root,"build-index",{upgradeProfile:true}),/manually maintained index/);
+ assert.equal(readFileSync(index,"utf8"),manual);
+});
+
 test("completed tasks require reopening before workstreams become active and repeated completion preserves history",async()=>{
  const root=repository();await call(root,"init-bundle");await call(root,"create",{slug:"feature",title:"Feature",description:"Deliver"});
  await call(root,"add-workstream",{task:"feature",slug:"api",title:"API",description:"Deliver API"});await call(root,"set-status",{task:"feature",workstream:"api",status:"deferred"});await call(root,"set-status",{task:"feature",status:"done",force:true});

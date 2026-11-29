@@ -36,7 +36,24 @@
         "tests/fixtures/**/*",
         "skills/engineering-workflow/**/*"
       ]
+    },
+    {
+      "path": "docs/tasks-and-visualisation.md",
+      "sources": [
+        "src/tasks/**/*.ts",
+        "src/okf-migration.ts",
+        "src/visualisation*.ts",
+        "src/task-extension-operations.ts"
+      ]
+    },
+    {
+      "path": "docs/knowledge/tracker-reconciliation.md",
+      "sources": [
+        "src/tasks/trackers.ts",
+        "src/tasks/validator.ts",
+        "src/tasks/operations.ts"
+      ]
     }
   ],
-  "revision": 71
+  "revision": 72
 }

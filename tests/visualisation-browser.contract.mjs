@@ -71,7 +71,9 @@ try{
     await wait(`Boolean(document.querySelector('.column[data-status=ready] .card[data-path="tasks/browser-created/task.md"]'))`);
     // Arrow-key navigation on the tab list.
     await evaluate('document.getElementById("tab-board").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}))');
-    assert.equal(await evaluate('document.getElementById("tab-documents").getAttribute("aria-selected")'),'true');
+    assert.equal(await evaluate('document.getElementById("tab-repository").getAttribute("aria-selected")'),'true');
+    assert.equal(await evaluate('document.querySelectorAll(".tabs [role=tab]").length'),2);
+    assert.equal(await evaluate('document.getElementById("tab-documents").getAttribute("aria-pressed")'),'true');
     await evaluate('document.getElementById("tab-relationships").click()');await shot('relationships');
     await evaluate('document.getElementById("tab-board").click();document.querySelector(".editor-top button")?.click()');
     await evaluate('Array.from(document.querySelectorAll(".view-switch button")).find(n=>n.textContent==="List").click()');
@@ -84,10 +86,11 @@ try{
     assert.equal(await evaluate('document.querySelectorAll(".dragover").length'),0,'cancelled drags clear drop targets');
     for(const width of [1440,1024,820,768,390]){
       await send('Emulation.setDeviceMetricsOverride',{width,height:width<600?844:900,deviceScaleFactor:1,mobile:width<600},sessionId);
-      for(const dark of [false,true]){
-        await evaluate('if(document.documentElement.dataset.theme!=='+JSON.stringify(dark?'dark':'light')+')document.getElementById("theme").click()');
+      for(const theme of ['split-dark','split-light','studio','current','signal']){
+        await evaluate('(()=>{const select=document.getElementById("theme");select.value='+JSON.stringify(theme)+';select.dispatchEvent(new Event("change"));})()');
+        assert.equal(await evaluate('document.documentElement.dataset.theme'),theme);
         assert.ok(await evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'),'no page overflow at '+width);
-        await shot('board-'+width+(dark?'-dark':'-light'));
+        await shot('board-'+width+'-'+theme);
       }
     }
     // A stale save is refused while retaining the user's draft.
@@ -106,7 +109,7 @@ try{
     assert.equal(await evaluate('document.getElementById("editor").hidden'),true,'exports remain read-only on return to Board');
     assert.equal(await evaluate('document.getElementById("new-task").disabled'),true);
     assert.deepEqual(errors,[],'no browser runtime errors');
-    console.log(JSON.stringify({result:'passed',widths:[1440,1024,820,768,390],themes:['light','dark'],flows:['documents','relationships','draft protection','create','edit','transition','keyboard tabs','list/search','drag cleanup','stale save'],shots,export:join(root,exported.output)}));
+    console.log(JSON.stringify({result:'passed',widths:[1440,1024,820,768,390],themes:['split-dark','split-light','studio','current','signal'],flows:['documents','relationships','draft protection','create','edit','transition','keyboard tabs','list/search','drag cleanup','stale save'],shots,export:join(root,exported.output)}));
   }
   await send('Browser.close');
 }finally{socket?.close();if(child.exitCode===null)child.kill();session.close();staticServer.closeAllConnections();staticServer.close();}

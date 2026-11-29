@@ -1,4 +1,4 @@
-# Tasks and visualisation v0.1
+# Tasks and visualisation
 
 RKE manages repository knowledge and OKF task records in one TypeScript runtime. OKF remains a portable, independently specified format. Task lifecycle, tracker reconciliation and knowledge freshness retain distinct domain rules behind shared CLI/MCP operations and one visual interface.
 
@@ -32,7 +32,7 @@ Use `rke task <command> --help` for the exact shared schema. All operations also
 | Commit evidence | `review-commits`, `backfill-from-commits` |
 | External artifacts | `prepare-export` |
 | Tracker Profiles | `tracker init`, `tracker inspect`, `tracker validate`, `tracker set-default`, `tracker refresh` |
-| Tracker bindings | `link-external`, `tracker create`, `tracker import`, `tracker sync` |
+| Tracker bindings | `inspect-external`, `link-external`, `unlink-external`, `tracker create`, `tracker import`, `tracker sync` |
 | Offline visualisation | `visualise` or `rke view export-project` |
 
 `edit` changes only the supplied supported title, description, owner, tags or Markdown body. A title change also updates the matching leading document heading; a different authored heading is preserved. Unknown metadata is preserved. Body edits require the record's mandatory headings. `--expected-digest` rejects an outdated record; the live editor always supplies it. Mutations serialize within RKE and check captured source digests before writing. Each file replacement is atomic. Multi-file writes are not a cross-file filesystem transaction; a disk failure can leave an index needing `build-index`. External editors do not participate in RKE's lock, so digest checks are bounded conflict protection rather than a filesystem-wide transaction.
@@ -44,6 +44,10 @@ Completion refuses active workstreams and running effort, sets an RFC 3339 finis
 ## Tracker boundaries
 
 GitHub, GitLab, Linear and ClickUp support discovery, profiles, create/read-back, import and push/pull reconciliation. Use a normalized repository-local `--discovery-file` for offline setup or a verified live `--scope`. `--status-map local=remote-id-or-name` is repeatable. Existing mappings survive discovery refresh; missing mapped statuses prevent acceptance. Ambiguous reverse mappings require explicit import status and refuse pull.
+
+Use the [tracker reconciliation runbook](knowledge/tracker-reconciliation.md) for shared issues, observation-only references and independent contributions.
+
+The workspace shows Tracker Issues in **Repository → Graph**. A task's tracker link opens the shared issue and each visible contributor, mirror or reference. **View context** opens the task in the Reader. The project menu downloads a read-only offline workspace from the selected project with private records excluded. The CLI export also produces paired Mermaid files.
 
 External identity is `(system, host, kind, id)`, with separate profile, scope and display keys. Credentials are read only from host environment variables and are never written into records. Repository profile changes cannot redirect a default credential to an enterprise host: provide the explicit trusted `--api-base` for enterprise endpoints. API calls reject redirects and use timeouts. Source content cannot choose credentials, authorize tracker publication or launch an agent. The browser does not expose tracker network operations.
 
@@ -89,7 +93,7 @@ rke task visualise --view-root . --exclude "generated/**" --html .engineering-wo
 
 Exports include HTML, a raw `.mmd` graph, a sibling `.mermaid.md` report and a freshness receipt containing source/renderer identity and output digests. `--markdown <path>` selects the basic Mermaid output; `--mermaid [path]` selects the scalable report. The report includes a connected-area overview, every connected component (partitioned by area with boundary context when dense), key-concept neighbourhoods and true isolates separately. All connected records and directed fragment-labelled relationships remain represented. `--check` writes nothing and exits 3 if a source, policy, renderer or output is stale, missing or altered. Regeneration retains the exact existing HTML/Mermaid digest requirements; a manually altered report is refused.
 
-The graph has clickable type and reading-role keys with dimmed context, distinct decisions, prominent entry/foundational landmarks, bounded overview/isolate shelves and circular non-overlapping direct-neighbour focus. More records and direction-specific links can be revealed explicitly, with hidden counts. The board offers columns/rows, sorting, estimates, recorded/running effort and a persistent light/dark choice. Timestamp-order highlighting is only a possible ordering signal: review semantics before calling content stale.
+The graph has clickable type and reading-role keys with dimmed context, distinct decisions, prominent entry/foundational landmarks, bounded overview/isolate shelves and circular non-overlapping direct-neighbour focus. More records and direction-specific links can be revealed explicitly, with hidden counts. The board offers columns/rows, sorting, estimates, recorded/running effort and a persistent light/dark choice. Repository contains Reader and Graph. Tasks opens the board, and View context opens the selected record in Reader with incoming and outgoing links. Shared issue links identify mirrors, references and contributions. Bound documents display recorded source freshness. A stale label calls for reviewing the document against its current source.
 
 The shared reader renders GitHub-style tables, emphasis, strike-through, quotations, nested lists and disabled task-list checkboxes from a host-parsed, allowlisted markdown-it 15.0.3 token tree. Raw HTML and remote images stay inert; token-budget fallback retains original text visibly. Recorded metadata and addressable effort entries remain inspectable within the projection bounds. Project exports store the pinned Mermaid engine once and restore child readers and CSPs byte for byte, avoiding per-reader engine duplication.
 
@@ -138,6 +142,13 @@ Main records have exactly one selected authority: source-repository folders, or 
 
 Migration previews enumerate paths/digests and sharing impact. Applying requires the current digest, rejects collisions/linked files/active claims, stages bounded copies, rewrites known internal Markdown and attachment references, retires originals into a host backup, checks bytes and switches the authority. Existing Git history is retained. Separate explicit task/knowledge folders are required; root or overlapping folder placements are refused. Recovery journals block routing after an interrupted migration. Use `project recover-preview`, then `project recover --keep source|destination --expected-digest <digest>`; changed/unknown files are preserved rather than overwritten. Do not edit records during migration. Existing private links to governed main task/knowledge folders follow the selected main authority through migrations in either direction; source-code links continue to resolve in the source checkout. Source-code freshness bindings continue to belong to the source repository; this storage extension does not relocate the code index or automatically rewrite existing freshness manifests.
 
+## Rehearse a standalone Tasks cutover
+
+Keep the original repository, its Task bundle and tracker state intact. Work from a disposable copy of the project using the installed RKE candidate and a separate `RKE_USER_HOME`. Open the copy and run `rke task validate --strict --root <copy>`. Preview tracker operations before writes. For a legacy bundle with a generated index, use `rke task build-index --root <copy>` to write current generated metadata. Keep authored indexes under review.
+
+If you also plan to move storage, inspect `project migrate-preview` for collisions, unresolved links, private records and `.tracker-sync/` state. Apply only the reviewed digest in the copy. In Repository, follow a shared issue to its linked tasks and procedure. Download the offline view from the project menu and reopen it. Run the next tracker preview against the migrated copy to check that the existing ownership and reconciliation state survived.
+
+To rehearse the return path, use the inverse `project migrate-preview --mode repository`, then apply its digest in the test copy. For an interrupted move, use `project recover-preview` and retain the verified source or destination. Keep the original producer and original project available until the copy passes the complete journey.
 ## Coordinated task claiming
 
 ```sh

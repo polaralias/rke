@@ -83,3 +83,27 @@ test("relative imports resolve only a unique indexed target",async()=>{const roo
 test("context search retains module-level wiring beside a definition",async()=>{const root=await mkdtemp(join(tmpdir(),"rke-module-text-"));spawnSync("git",["init"],{cwd:root});await writeFile(join(root,"service.ts"),"registerProvider('stripe', stripeProvider);\nexport function charge() { return true; }\n");const engine=await RepositoryEngine.open(root);const matches=await engine.search("registerProvider",5);assert.ok(matches.some(match=>match.path==="service.ts"));engine.close();});
 test("commented import text never creates a resolved binding",async()=>{const root=await mkdtemp(join(tmpdir(),"rke-comment-import-"));spawnSync("git",["init"],{cwd:root});await writeFile(join(root,"service.ts"),"// import { helper as runHelper } from './helper';\nexport function caller() { return runHelper(); }\n");await writeFile(join(root,"helper.ts"),"export function helper() {}\n");const engine=await RepositoryEngine.open(root);const trace=await engine.trace("caller","callees");assert.ok((trace.edges as {target:string;confidence:string}[]).some(edge=>edge.target==="runHelper"&&edge.confidence==="unresolved"));engine.close();});
 test("Go same-package calls resolve only a unique target",async()=>{const root=await mkdtemp(join(tmpdir(),"rke-go-package-"));spawnSync("git",["init"],{cwd:root});await writeFile(join(root,"caller.go"),"package sample\nfunc Caller() { Helper() }\n");await writeFile(join(root,"helper.go"),"package sample\nfunc Helper() {}\n");const engine=await RepositoryEngine.open(root);const trace=await engine.trace("Caller","callees");assert.ok((trace.edges as {target:string;targetPath?:string;confidence:string}[]).some(edge=>edge.target==="Helper"&&edge.targetPath==="helper.go"&&edge.confidence==="high"));engine.close();});
+
+test("task guidance identifies the active package entry and scoped procedure beside historical near matches",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"rke-guidance-"));
+  spawnSync("git",["init","--quiet"],{cwd:root});
+  for(const folder of ["runbooks","src","fixtures"])await mkdir(join(root,folder));
+  await writeFile(join(root,"package.json"),JSON.stringify({bin:{rke:"src/cli.js"},exports:{".":{import:"./src/current.js",require:"./src/current.cjs"}}}));
+  await writeFile(join(root,"src/cli.js"),"import { repair } from './current.js'; repair();");
+  await writeFile(join(root,"src/current.js"),"export const repair = () => true;");
+  await writeFile(join(root,"src/current.cjs"),"module.exports.repair = () => true;");
+  await writeFile(join(root,"src/old.js"),"export const repair = () => false;");
+  await writeFile(join(root,"fixtures/old.md"),"# Repair the issue mapping\n\nHistorical rule.");
+  await writeFile(join(root,"runbooks/reconcile.md"),"---\ntype: Runbook\noperations: [reconcile]\naliases: [repair the issue mapping]\nsources:\n  - resource: src/current.js\napplies_to_version: '0.2'\nupdated: '2026-11-19'\n---\n# Reconcile\n\nInspect the selected binding.\n\n## Repair the issue mapping\n\nUse the reviewed scope.");
+  commitAll(root);
+  const {contextGuide}=await import("../src/context-guidance.js");
+  const report=await contextGuide(root,"How do I repair the issue mapping?","src/current.js");
+  assert.equal(report.matches[0]!.path,"runbooks/reconcile.md");
+  assert.equal(report.procedures[0]!.updatedAt,"2026-11-19");
+  assert.equal(report.matches[0]!.sectionAnchor,"repair-the-issue-mapping");
+  assert.equal(report.procedures[0]!.applicableVersion,"0.2");
+  assert.deepEqual(report.entryPoints.map(entry=>entry.target),["src/cli.js","src/current.js","src/current.cjs"]);
+  assert.deepEqual(report.activeRoutes.find(route=>route.entry==="src/cli.js")?.hops,[{from:"src/cli.js",specifier:"./current.js",to:"src/current.js"}]);
+  assert.equal(report.activeRoutes.find(route=>route.entry==="src/current.cjs")?.status,"unresolved");
+  assert.ok(!report.activeRoutes.some(route=>route.hops.some(hop=>hop.to==="src/old.js")));
+});

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, renameSync } from "node:fs";
+import { cpSync, mkdtempSync, writeFileSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Script } from "node:vm";
@@ -14,7 +14,53 @@ async function fixture(){const root=mkdtempSync(join(tmpdir(),"rke-board-"));git
 function endpoint(url:string,path:string){const value=new URL(url);value.pathname=path;return value;}
 
 test("knowledge selections retain tasks and metadata in the integrated live reader",async t=>{const root=await fixture();let legacyCalls=0;const session=await startVisualisation(root,{}, {},undefined,async()=>{legacyCalls++;throw new Error("Knowledge-only projection must not replace the mixed project.");});t.after(()=>session.close());const url=endpoint(session.url,"/reader");url.searchParams.set("path","docs/knowledge/design.md");const response=await fetch(url);assert.equal(response.status,200);const html=await response.text();assert.ok(html.includes("tasks/feature/task.md"));assert.ok(html.includes("Recorded metadata"));assert.equal(legacyCalls,0);});
-test("integrated visualisation renders an original offline UI with no executable task markup",()=>{const html=visualisationHtml();assert.ok(html.includes("Board"));assert.ok(html.includes("Documents"));assert.ok(html.includes("Relationships"));assert.ok(!html.includes("https://cdn"));const script=/<script>([\s\S]*?)<\/script>/.exec(html)![1]!;assert.doesNotThrow(()=>new Script(script));assert.ok(!script.includes("innerHTML"));});
+
+test("live and downloaded workspaces expose shared issue edges and observed Reader freshness",async t=>{
+ const root=await fixture();
+ cpSync("tests/fixtures/okf-tasks-0.1/tasks/trackers",join(root,"tasks/trackers"),{recursive:true});
+ const call=(name:string,args:Record<string,unknown>)=>invokeOperation(root,name,args);
+ await call("task_create",{slug:"second",title:"Second",description:"Second contributor",related:["docs/knowledge/design.md"]});
+ await call("task_create",{slug:"observer",title:"Observer",description:"Observation only",related:["docs/knowledge/design.md"]});
+ for(const task of ["feature","second","observer"]){
+  await call("task_tracker_link_external",{task,id:"I_project",key:"42",url:"https://github.com/example/main/issues/42",relationship:task==="observer"?"reference":"contribution"});
+ }
+ const doc="docs/knowledge/design.md",source="implementation.ts";
+ writeFileSync(join(root,source),"export const implemented = true;\n");
+ await call("repo_knowledge_register",{knowledge:doc,sources:[source]});
+ const verified=await call("repo_knowledge_verify",{knowledge:doc,evidence:"Reviewed fixture source and design together."});
+ assert.equal(verified.exitCode,0,JSON.stringify(verified.payload));
+ const session=await startVisualisation(root);t.after(()=>session.close());
+ const readUrl=endpoint(session.url,"/reader");readUrl.searchParams.set("path",doc);
+ const readState=async()=>{
+  const response=await fetch(readUrl);assert.equal(response.status,200);
+  const projection=JSON.parse(/<script type="application\/json" id="projection">([\s\S]*?)<\/script>/.exec(await response.text())![1]!) as {records:{path:string;freshness:string}[]};
+  return projection.records.find(record=>record.path===doc)?.freshness;
+ };
+ assert.equal(await readState(),"fresh");
+ writeFileSync(join(root,source),"export const implemented = false;\n");
+ assert.equal(await readState(),"stale");
+ const offlineUrl=endpoint(session.url,"/offline");
+ assert.equal((await fetch(new URL("/offline",session.url))).status,403);
+ const response=await fetch(offlineUrl);
+ assert.equal(response.status,200);
+ assert.match(response.headers.get("content-disposition")??"",/^attachment/);
+ const html=await response.text();
+ const packed=JSON.parse(/id="static-data">([\s\S]*?)<\/script>/.exec(html)![1]!) as {snapshot:ReturnType<typeof visualisationSnapshot>;readers:Record<string,string>};
+ assert.equal(packed.snapshot.trackerIssues?.length,1);
+ assert.deepEqual(packed.snapshot.trackerIssues?.[0]?.bindings.map(edge=>edge.relationship).sort(),["contribution","contribution","reference"]);
+ assert.match(packed.readers[doc]!,/"freshness":"stale"/);
+});
+test("integrated visualisation renders two workspace tabs and a nested graph without executable task markup",()=>{
+ const html=visualisationHtml();
+ assert.match(html, /id="tab-repository" role="tab"[^>]*>Repository<\/button>/);
+ assert.match(html, /id="tab-board" role="tab"[^>]*>Tasks<\/button>/);
+ assert.match(html, /id="repository-views"[^>]*>[\s\S]*?id="tab-relationships"[^>]*>Graph<\/button>/);
+ assert.match(html, /data-theme="split-dark"/);
+ assert.ok(!html.includes("https://cdn"));
+ const script=/<script>([\s\S]*?)<\/script>/.exec(html)![1]!;
+ assert.doesNotThrow(()=>new Script(script));
+ assert.ok(!script.includes("innerHTML"));
+});
 test("board and document reader share task/knowledge identities; edits reach canonical files",async t=>{const root=await fixture(),session=await startVisualisation(root,{}, {},(name,args)=>invokeOperation(root,name,args));t.after(()=>session.close());const snapshot=visualisationSnapshot(root);assert.equal(snapshot.tasks.length,1);assert.equal(snapshot.documents.length,2);assert.ok(snapshot.relationships.some(e=>e.source==="tasks/feature/task.md"&&e.target==="docs/knowledge/design.md"));const index=await fetch(session.url);assert.equal(index.status,200);assert.ok((await index.text()).includes("RKE · Tasks and knowledge"));const readerUrl=endpoint(session.url,"/reader");readerUrl.searchParams.set("path","tasks/feature/task.md");const reader=await fetch(readerUrl);assert.equal(reader.status,200);assert.ok((await reader.text()).includes("Evidence inspector"));const command=endpoint(session.url,"/command"),send=(args:unknown)=>fetch(command,{method:"POST",headers:{"Content-Type":"application/json",Origin:command.origin},body:JSON.stringify(args)});const moved=await send({action:"set-status",arguments:{task:"feature",status:"ready",expectedDigest:snapshot.tasks[0]!.digest}});assert.equal(moved.status,200,await moved.text());assert.ok(readFileSync(join(root,"tasks/feature/task.md"),"utf8").includes("status: ready"));const stale=await send({action:"edit",arguments:{task:"feature",title:"Stale",expectedDigest:snapshot.tasks[0]!.digest}});assert.equal(stale.status,409);assert.ok(!readFileSync(join(root,"tasks/feature/task.md"),"utf8").includes("Stale"));});
 test("HTTP cannot select another root, bundle, provider or arbitrary command",async t=>{const root=await fixture(),session=await startVisualisation(root,{}, {},(name,args)=>invokeOperation(root,name,args));t.after(()=>session.close());const command=endpoint(session.url,"/command"),body=JSON.stringify({action:"create",arguments:{slug:"new",title:"New",description:"Test"}});for(const headers of [{Origin:"https://example.invalid","Content-Type":"application/json"},{"Content-Type":"application/json"},{Origin:command.origin,"Content-Type":"text/plain"}])assert.equal((await fetch(command,{method:"POST",headers,body})).status,403);assert.equal((await fetch(endpoint(session.url,"/snapshot"),{headers:{"sec-fetch-site":"cross-site"}})).status,403);assert.equal((await fetch(new URL("/snapshot",session.url))).status,403);const post=async(action:string,args:unknown)=>fetch(command,{method:"POST",headers:{Origin:command.origin,"Content-Type":"application/json"},body:JSON.stringify({action,arguments:args})});assert.equal((await post("tracker-create",{task:"feature"})).status,400);assert.equal((await post("create",{slug:"escape",title:"Escape",description:"Test",bundle:"../outside"})).status,400);const request=endpoint(session.url,"/reader");request.searchParams.set("path","../secrets.md");assert.equal((await fetch(request)).status,400);});
 test("a replaced root invalidates the board session",async t=>{const root=await fixture(),session=await startVisualisation(root);t.after(()=>session.close());renameSync(join(root,".git"),join(root,"old-git"));git(root,"init","--quiet");assert.equal((await fetch(endpoint(session.url,"/snapshot"))).status,400);});
