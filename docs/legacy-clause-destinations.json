@@ -2,7 +2,7 @@
   "schema": 1,
   "authority": "implementation-source-review-not-independent-semantic-acceptance",
   "sourceInventorySha256": "a6eb87a429a556f1db0f5a63735482cfae0cbd7319bcfdd35bdfe3fd5206760f",
-  "scenarioCorpusSha256": "dec7a96283807b64102036964df9b4c1108a99248317247b8daf0f0d54938de4",
+  "scenarioCorpusSha256": "569f8868032c85b8ea66781b6d407e6873720259b0526a96de680a736996903b",
   "reviewedClauses": 483,
   "unreviewedClauses": 671,
   "records": [
@@ -3629,7 +3629,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5404,7 +5404,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5434,7 +5434,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5464,7 +5464,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5494,7 +5494,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5524,7 +5524,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5554,7 +5554,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5584,7 +5584,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5614,7 +5614,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5644,7 +5644,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5674,7 +5674,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5704,7 +5704,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5734,7 +5734,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -5764,7 +5764,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -9044,7 +9044,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         },
         {
           "id": "spec-conformance",
@@ -9069,7 +9069,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         },
         {
           "id": "spec-conformance",
@@ -9094,7 +9094,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         },
         {
           "id": "spec-conformance",
@@ -9119,7 +9119,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         },
         {
           "id": "spec-conformance",
@@ -9144,7 +9144,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         },
         {
           "id": "spec-conformance",
@@ -9169,7 +9169,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         },
         {
           "id": "spec-conformance",
@@ -9194,7 +9194,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         },
         {
           "id": "spec-conformance",
@@ -9219,7 +9219,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         },
         {
           "id": "spec-conformance",
@@ -9254,7 +9254,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -9284,7 +9284,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
@@ -9314,7 +9314,7 @@
         {
           "id": "tasks-validation",
           "href": ".agents/skills/rke/references/okf-tasks-adapter.md#validation-boundary",
-          "textDigest": "226c4697754a8ece9d18f912ea4a47c45a089938faadff657fc232f53a03f104"
+          "textDigest": "33d26648632588936175d7bd831a6ec1b9cc75573c040e8f6e05a6bf992939e6"
         }
       ],
       "rationale": "The independent current producer owns executable and schema semantics. The archived fallback helper is not restored, and missing compatible tooling remains an explicit validation gap.",
